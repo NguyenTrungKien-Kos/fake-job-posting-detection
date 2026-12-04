@@ -1,1 +1,25 @@
+# Group work document (local only)
 PhanChiaCongViecNhom_OngGiaNoelHohoho.docx
+
+# Dataset & heavy model files
+data/
+models/*.pkl
+models/*.joblib
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & Jupyter checkpoints
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
