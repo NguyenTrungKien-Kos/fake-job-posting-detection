@@ -8,6 +8,7 @@ import sys
 from typing import Any, Dict
 
 import joblib
+import nltk
 import pandas as pd
 import streamlit as st
 
@@ -17,10 +18,9 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from app.samples import EMPTY_SAMPLE, SAMPLE_POSTINGS  # noqa: E402
 from src.modeling import get_positive_scores  # noqa: E402
-from src.package_model import DEFAULT_PIPELINE_FILENAME, build_full_pipeline  # noqa: E402
 from src.risk_analysis import SignalItem, analyze_job_risks  # noqa: E402
 
-PIPELINE_PATH = PROJECT_ROOT / "models" / DEFAULT_PIPELINE_FILENAME
+PIPELINE_PATH = PROJECT_ROOT / "models" / "fake_job_pipeline.joblib"
 METADATA_PATH = PROJECT_ROOT / "reports" / "packaged_model_info.json"
 
 EMPLOYMENT_OPTIONS = ["Unknown", "Full-time", "Part-time", "Contract", "Temporary", "Other"]
@@ -85,10 +85,24 @@ FUNCTION_OPTIONS = [
 ]
 
 
+def _ensure_nltk_stopwords() -> None:
+    """Download English stopwords on fresh cloud environments if not cached locally."""
+    try:
+        nltk.data.find("corpora/stopwords")
+    except LookupError:
+        try:
+            nltk.download("stopwords", quiet=True)
+        except Exception:
+            pass
+
+
 @st.cache_resource(show_spinner="Đang tải pipeline mô hình...")
 def load_pipeline_and_info() -> tuple[Any, Dict[str, Any]]:
     """Load the packaged joblib Pipeline (or build it on demand from Step 3-5 artifacts)."""
+    _ensure_nltk_stopwords()
     if not PIPELINE_PATH.exists():
+        from src.package_model import build_full_pipeline
+
         pipeline, metadata = build_full_pipeline(
             models_dir=PROJECT_ROOT / "models",
             reports_dir=PROJECT_ROOT / "reports",

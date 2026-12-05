@@ -5,6 +5,7 @@ PhanChiaCongViecNhom_OngGiaNoelHohoho.docx
 data/
 models/*.pkl
 models/*.joblib
+!models/fake_job_pipeline.joblib
 
 # Virtual environments
 .venv/
