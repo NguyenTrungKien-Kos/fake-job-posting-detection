@@ -1,0 +1,8 @@
+model_key,model_name,stage,accuracy,precision_fake,recall_fake,f1_fake,roc_auc,pr_auc,macro_f1,weighted_f1,precision_real,recall_real,f1_real,tn,fp,fn,tp,artifact_source
+tuned_mlp,MLP Neural Network (Tuned),Tuned,0.987,0.9524,0.7692,0.8511,0.9899,0.9246,0.9221,0.9863,0.9884,0.998,0.9932,2548,5,30,100,Loaded exact Step-4 saved artifact
+tuned_linear_svc,LinearSVC (Tuned),Tuned,0.9862,0.9189,0.7846,0.8465,0.9834,0.9187,0.9196,0.9857,0.9891,0.9965,0.9928,2544,9,28,102,Loaded exact Step-4 saved artifact
+tuned_xgboost,XGBoost (Tuned),Tuned,0.9866,0.9896,0.7308,0.8407,0.9914,0.9186,0.9169,0.9856,0.9865,0.9996,0.993,2552,1,35,95,Fallback CPU refit with exact Step-4 best_params (saved Colab tuned_xgboost.joblib failed to unserialize under local XGBoost version)
+tuned_logistic_regression,Logistic Regression (Tuned),Tuned,0.9829,0.8088,0.8462,0.8271,0.9865,0.9198,0.909,0.983,0.9921,0.9898,0.991,2527,26,20,110,Loaded exact Step-4 saved artifact
+tuned_random_forest,Random Forest (Tuned),Tuned,0.9795,0.9032,0.6462,0.7534,0.989,0.8726,0.8713,0.9779,0.9822,0.9965,0.9893,2544,9,46,84,Loaded exact Step-4 saved artifact
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),Baseline,0.9761,0.9024,0.5692,0.6981,0.9566,0.7398,0.8428,0.9736,0.9785,0.9969,0.9876,2545,8,56,74,Loaded exact Step-4 saved artifact
+baseline_multinomial_nb_tfidf,Baseline: MultinomialNB (TF-IDF),Baseline,0.9713,0.7789,0.5692,0.6578,0.9326,0.6473,0.8214,0.9692,0.9784,0.9918,0.985,2532,21,56,74,Loaded exact Step-4 saved artifact

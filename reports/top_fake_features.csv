@@ -1,0 +1,176 @@
+model_key,model_name,direction,rank,raw_feature,feature_label,importance_or_weight
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,1,text_tfidf__aptitude staffing,[text] aptitude staffing,1.447812
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,2,text_tfidf__link,[text] link,1.357225
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,3,title_tfidf__position,[title] position,1.231315
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,4,text_tfidf__ae,[text] ae,1.181778
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,5,text_tfidf__aptitude,[text] aptitude,1.150276
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,6,text_tfidf__time time,[text] time time,1.115461
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,7,text_tfidf__supply,[text] supply,1.096224
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,8,title_tfidf__required,[title] required,1.077671
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,9,text_tfidf__db,[text] db,1.070322
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,10,text_tfidf__high school,[text] high school,1.056811
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,11,title_tfidf__network marketing,[title] network marketing,1.051626
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,12,text_tfidf__signing bonus,[text] signing bonus,1.028252
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,13,title_tfidf__division,[title] division,1.004661
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,14,title_tfidf__yr,[title] yr,0.993125
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,15,text_tfidf__cf,[text] cf,0.9912
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,16,text_tfidf__industry,[text] industry,0.985904
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,17,title_tfidf__writers,[title] writers,0.981492
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,18,title_tfidf__accounting clerk,[title] accounting clerk,0.966372
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,19,title_tfidf__vacancies,[title] vacancies,0.959097
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,20,text_tfidf__candidates encouraged,[text] candidates encouraged,0.957033
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,21,title_tfidf__data entry,[title] data entry,0.949539
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,22,text_tfidf__alliance,[text] alliance,0.941454
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,23,text_tfidf__efficient,[text] efficient,0.934574
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,24,text_tfidf__staffing solutions,[text] staffing solutions,0.926434
+tuned_linear_svc,LinearSVC (Tuned),fake_positive,25,text_tfidf__money,[text] money,0.926185
+tuned_linear_svc,LinearSVC (Tuned),real_negative,1,categorical__country_GR,[cat] country_GR,-0.993104
+tuned_linear_svc,LinearSVC (Tuned),real_negative,2,categorical__function_Health Care Provider,[cat] function_Health Care Provider,-0.917797
+tuned_linear_svc,LinearSVC (Tuned),real_negative,3,title_tfidf__teaching,[title] teaching,-0.878689
+tuned_linear_svc,LinearSVC (Tuned),real_negative,4,title_tfidf__plc,[title] plc,-0.839335
+tuned_linear_svc,LinearSVC (Tuned),real_negative,5,categorical__industry_Restaurants,[cat] industry_Restaurants,-0.831171
+tuned_linear_svc,LinearSVC (Tuned),real_negative,6,text_tfidf__companies,[text] companies,-0.827795
+tuned_linear_svc,LinearSVC (Tuned),real_negative,7,text_tfidf__commission,[text] commission,-0.81271
+tuned_linear_svc,LinearSVC (Tuned),real_negative,8,text_tfidf__fun,[text] fun,-0.810062
+tuned_linear_svc,LinearSVC (Tuned),real_negative,9,title_tfidf__auditor,[title] auditor,-0.80369
+tuned_linear_svc,LinearSVC (Tuned),real_negative,10,text_tfidf__strong,[text] strong,-0.796025
+tuned_linear_svc,LinearSVC (Tuned),real_negative,11,categorical__industry_Government Administration,[cat] industry_Government Administration,-0.780056
+tuned_linear_svc,LinearSVC (Tuned),real_negative,12,text_tfidf__expected,[text] expected,-0.774136
+tuned_linear_svc,LinearSVC (Tuned),real_negative,13,text_tfidf__handling,[text] handling,-0.77374
+tuned_linear_svc,LinearSVC (Tuned),real_negative,14,text_tfidf__growing,[text] growing,-0.773475
+tuned_linear_svc,LinearSVC (Tuned),real_negative,15,text_tfidf__software,[text] software,-0.749431
+tuned_linear_svc,LinearSVC (Tuned),real_negative,16,text_tfidf__exceptional,[text] exceptional,-0.747561
+tuned_linear_svc,LinearSVC (Tuned),real_negative,17,title_tfidf__experienced,[title] experienced,-0.719709
+tuned_linear_svc,LinearSVC (Tuned),real_negative,18,text_tfidf__successful,[text] successful,-0.71525
+tuned_linear_svc,LinearSVC (Tuned),real_negative,19,text_tfidf__requires,[text] requires,-0.715155
+tuned_linear_svc,LinearSVC (Tuned),real_negative,20,text_tfidf__firm,[text] firm,-0.70993
+tuned_linear_svc,LinearSVC (Tuned),real_negative,21,text_tfidf__reliable,[text] reliable,-0.700452
+tuned_linear_svc,LinearSVC (Tuned),real_negative,22,categorical__industry_Chemicals,[cat] industry_Chemicals,-0.700433
+tuned_linear_svc,LinearSVC (Tuned),real_negative,23,text_tfidf__end,[text] end,-0.697569
+tuned_linear_svc,LinearSVC (Tuned),real_negative,24,text_tfidf__custom,[text] custom,-0.696956
+tuned_linear_svc,LinearSVC (Tuned),real_negative,25,text_tfidf__casual,[text] casual,-0.689982
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,1,text_tfidf__aptitude staffing,[text] aptitude staffing,6.270538
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,2,text_tfidf__link,[text] link,5.033317
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,3,text_tfidf__aptitude,[text] aptitude,4.761087
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,4,title_tfidf__position,[title] position,4.753209
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,5,title_tfidf__customer,[title] customer,4.658005
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,6,title_tfidf__required,[title] required,4.467242
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,7,text_tfidf__industry,[text] industry,4.440138
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,8,text_tfidf__signing bonus,[text] signing bonus,4.344906
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,9,text_tfidf__high school,[text] high school,4.290584
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,10,title_tfidf__network marketing,[title] network marketing,4.207006
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,11,text_tfidf__ae,[text] ae,4.174217
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,12,title_tfidf__software development,[title] software development,4.142555
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,13,text_tfidf__staffing solutions,[text] staffing solutions,4.044014
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,14,text_tfidf__money,[text] money,3.994184
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,15,title_tfidf__urgent,[title] urgent,3.982866
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,16,text_tfidf__cf,[text] cf,3.97852
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,17,title_tfidf__vacancies,[title] vacancies,3.966011
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,18,text_tfidf__staffing,[text] staffing,3.946718
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,19,title_tfidf__rn,[title] rn,3.916456
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,20,text_tfidf__candidates encouraged,[text] candidates encouraged,3.88792
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,21,title_tfidf__yr,[title] yr,3.881702
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,22,title_tfidf__dispatcher,[title] dispatcher,3.873759
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,23,text_tfidf__time time,[text] time time,3.839913
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,24,text_tfidf__leveraging,[text] leveraging,3.811802
+tuned_logistic_regression,Logistic Regression (Tuned),fake_positive,25,text_tfidf__efficient,[text] efficient,3.810736
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,1,categorical__industry_Restaurants,[cat] industry_Restaurants,-4.142821
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,2,categorical__function_Health Care Provider,[cat] function_Health Care Provider,-3.972581
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,3,categorical__country_GR,[cat] country_GR,-3.860277
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,4,text_tfidf__basic,[text] basic,-3.366641
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,5,text_tfidf__reliable,[text] reliable,-3.295273
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,6,text_tfidf__expected,[text] expected,-3.251442
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,7,text_tfidf__growing,[text] growing,-3.090362
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,8,title_tfidf__plc,[title] plc,-3.039082
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,9,text_tfidf__exceptional,[text] exceptional,-3.038329
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,10,text_tfidf__client,[text] client,-2.954325
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,11,text_tfidf__fun,[text] fun,-2.907689
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,12,text_tfidf__companies,[text] companies,-2.88421
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,13,text_tfidf__comfortable,[text] comfortable,-2.868087
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,14,text_tfidf__hours,[text] hours,-2.856182
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,15,text_tfidf__custom,[text] custom,-2.846861
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,16,text_tfidf__software,[text] software,-2.81285
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,17,categorical__industry_Internet,[cat] industry_Internet,-2.761066
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,18,text_tfidf__english,[text] english,-2.756707
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,19,title_tfidf__business development,[title] business development,-2.75206
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,20,text_tfidf__successful,[text] successful,-2.751841
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,21,text_tfidf__end,[text] end,-2.744312
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,22,text_tfidf__starting,[text] starting,-2.725378
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,23,text_tfidf__ideal,[text] ideal,-2.723437
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,24,text_tfidf__know,[text] know,-2.713243
+tuned_logistic_regression,Logistic Regression (Tuned),real_negative,25,text_tfidf__experience,[text] experience,-2.703328
+tuned_xgboost,XGBoost (Tuned),importance,1,binary__missing_company_profile,[bin] missing_company_profile,0.051415
+tuned_xgboost,XGBoost (Tuned),importance,2,categorical__required_experience_Mid-Senior level,[cat] required_experience_Mid-Senior level,0.04817
+tuned_xgboost,XGBoost (Tuned),importance,3,text_tfidf__entry,[text] entry,0.042989
+tuned_xgboost,XGBoost (Tuned),importance,4,text_tfidf__aptitude staffing,[text] aptitude staffing,0.02443
+tuned_xgboost,XGBoost (Tuned),importance,5,text_tfidf__developer,[text] developer,0.021365
+tuned_xgboost,XGBoost (Tuned),importance,6,text_tfidf__candidates encouraged,[text] candidates encouraged,0.019917
+tuned_xgboost,XGBoost (Tuned),importance,7,text_tfidf__data entry,[text] data entry,0.019387
+tuned_xgboost,XGBoost (Tuned),importance,8,text_tfidf__gas,[text] gas,0.018983
+tuned_xgboost,XGBoost (Tuned),importance,9,text_tfidf__encouraged,[text] encouraged,0.018353
+tuned_xgboost,XGBoost (Tuned),importance,10,text_tfidf__new exciting,[text] new exciting,0.015684
+tuned_xgboost,XGBoost (Tuned),importance,11,text_tfidf__gas industry,[text] gas industry,0.012402
+tuned_xgboost,XGBoost (Tuned),importance,12,text_tfidf__positions,[text] positions,0.011778
+tuned_xgboost,XGBoost (Tuned),importance,13,text_tfidf__free,[text] free,0.011466
+tuned_xgboost,XGBoost (Tuned),importance,14,text_tfidf__oil,[text] oil,0.011253
+tuned_xgboost,XGBoost (Tuned),importance,15,text_tfidf__share knowledge,[text] share knowledge,0.010931
+tuned_xgboost,XGBoost (Tuned),importance,16,text_tfidf__recovery,[text] recovery,0.010742
+tuned_xgboost,XGBoost (Tuned),importance,17,binary__has_company_logo,[bin] has_company_logo,0.010707
+tuned_xgboost,XGBoost (Tuned),importance,18,text_tfidf__experience required,[text] experience required,0.01062
+tuned_xgboost,XGBoost (Tuned),importance,19,text_tfidf__large,[text] large,0.009447
+tuned_xgboost,XGBoost (Tuned),importance,20,categorical__country_AU,[cat] country_AU,0.008639
+tuned_xgboost,XGBoost (Tuned),importance,21,text_tfidf__increases,[text] increases,0.008063
+tuned_xgboost,XGBoost (Tuned),importance,22,text_tfidf__solutions global,[text] solutions global,0.007983
+tuned_xgboost,XGBoost (Tuned),importance,23,text_tfidf__work home,[text] work home,0.007924
+tuned_xgboost,XGBoost (Tuned),importance,24,text_tfidf__oil gas,[text] oil gas,0.007839
+tuned_xgboost,XGBoost (Tuned),importance,25,text_tfidf__founded,[text] founded,0.007497
+tuned_random_forest,Random Forest (Tuned),importance,1,binary__has_company_logo,[bin] has_company_logo,0.032614
+tuned_random_forest,Random Forest (Tuned),importance,2,numeric__company_profile_char_len,[num] company_profile_char_len,0.030202
+tuned_random_forest,Random Forest (Tuned),importance,3,numeric__company_profile_word_count,[num] company_profile_word_count,0.027008
+tuned_random_forest,Random Forest (Tuned),importance,4,binary__missing_company_profile,[bin] missing_company_profile,0.015786
+tuned_random_forest,Random Forest (Tuned),importance,5,text_tfidf__web,[text] web,0.005854
+tuned_random_forest,Random Forest (Tuned),importance,6,text_tfidf__growing,[text] growing,0.005499
+tuned_random_forest,Random Forest (Tuned),importance,7,text_tfidf__team,[text] team,0.005135
+tuned_random_forest,Random Forest (Tuned),importance,8,numeric__requirements_char_len,[num] requirements_char_len,0.004891
+tuned_random_forest,Random Forest (Tuned),importance,9,categorical__required_education_Bachelor's Degree,[cat] required_education_Bachelor's Degree,0.004284
+tuned_random_forest,Random Forest (Tuned),importance,10,text_tfidf__love,[text] love,0.00409
+tuned_random_forest,Random Forest (Tuned),importance,11,text_tfidf__time,[text] time,0.004054
+tuned_random_forest,Random Forest (Tuned),importance,12,text_tfidf__skills,[text] skills,0.004029
+tuned_random_forest,Random Forest (Tuned),importance,13,text_tfidf__encouraged,[text] encouraged,0.003953
+tuned_random_forest,Random Forest (Tuned),importance,14,text_tfidf__companies,[text] companies,0.003899
+tuned_random_forest,Random Forest (Tuned),importance,15,text_tfidf__fun,[text] fun,0.003822
+tuned_random_forest,Random Forest (Tuned),importance,16,text_tfidf__administrative,[text] administrative,0.003701
+tuned_random_forest,Random Forest (Tuned),importance,17,text_tfidf__position,[text] position,0.003649
+tuned_random_forest,Random Forest (Tuned),importance,18,numeric__requirements_word_count,[num] requirements_word_count,0.003522
+tuned_random_forest,Random Forest (Tuned),importance,19,text_tfidf__digital,[text] digital,0.003517
+tuned_random_forest,Random Forest (Tuned),importance,20,text_tfidf__staffing,[text] staffing,0.003459
+tuned_random_forest,Random Forest (Tuned),importance,21,categorical__country_US,[cat] country_US,0.003373
+tuned_random_forest,Random Forest (Tuned),importance,22,text_tfidf__oil,[text] oil,0.003358
+tuned_random_forest,Random Forest (Tuned),importance,23,text_tfidf__passionate,[text] passionate,0.003336
+tuned_random_forest,Random Forest (Tuned),importance,24,binary__has_questions,[bin] has_questions,0.003322
+tuned_random_forest,Random Forest (Tuned),importance,25,text_tfidf__duties,[text] duties,0.003108
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,1,title_tfidf__staff wanted,[title] staff wanted,4.54317
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,2,title_tfidf__wanted urgent,[title] wanted urgent,4.540352
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,3,title_tfidf__network marketing,[title] network marketing,4.517814
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,4,title_tfidf__cruise staff,[title] cruise staff,4.493847
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,5,title_tfidf__managers yr,[title] managers yr,4.350543
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,6,title_tfidf__based payroll,[title] based payroll,4.348072
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,7,title_tfidf__earn,[title] earn,4.291398
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,8,title_tfidf__entry admin,[title] entry admin,4.28557
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,9,text_tfidf__aptitude staffing,[text] aptitude staffing,4.278856
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,10,title_tfidf__admin clerical,[title] admin clerical,4.273398
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,11,text_tfidf__aker,[text] aker,4.268933
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,12,title_tfidf__daily,[title] daily,4.26607
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,13,text_tfidf__aker solutions,[text] aker solutions,4.237545
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,14,title_tfidf__positions work,[title] positions work,4.192917
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,15,title_tfidf__clerical positions,[title] clerical positions,4.192917
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,16,title_tfidf__typist data,[title] typist data,4.128516
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,17,title_tfidf__subsea,[title] subsea,4.107462
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,18,title_tfidf__home based,[title] home based,4.102467
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,19,title_tfidf__earn daily,[title] earn daily,4.094561
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,20,title_tfidf__payroll data,[title] payroll data,4.094561
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,21,title_tfidf__entry clerks,[title] entry clerks,4.060495
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,22,title_tfidf__clerks positions,[title] clerks positions,4.060495
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,23,title_tfidf__payroll typist,[title] payroll typist,4.060495
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,24,title_tfidf__clerks,[title] clerks,4.060495
+baseline_multinomial_nb,Baseline: MultinomialNB (All Features),fake_log_odds,25,text_tfidf__candidates encouraged,[text] candidates encouraged,4.051492
