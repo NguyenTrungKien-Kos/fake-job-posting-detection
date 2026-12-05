@@ -1,0 +1,28 @@
+{
+  "pipeline_path": "models/fake_job_pipeline.joblib",
+  "model_key": "tuned_mlp",
+  "model_name": "MLP Neural Network (Tuned)",
+  "source_model_artifact": "tuned_mlp.joblib",
+  "source_preprocessor_artifact": "preprocessor.joblib",
+  "selection_basis": "Best model on Step 5 held-out test set (ranked by F1-score for Fake=1 and PR-AUC)",
+  "pipeline_steps": [
+    "feature_engineering",
+    "column_transformer",
+    "classifier"
+  ],
+  "supports_predict_proba": true,
+  "file_size_bytes": 36298864,
+  "verified_test_metrics": {
+    "n_test_samples": 2683,
+    "accuracy": 0.987,
+    "precision_fake": 0.9524,
+    "recall_fake": 0.7692,
+    "f1_fake": 0.8511,
+    "roc_auc": 0.9899,
+    "pr_auc": 0.9246,
+    "tn": 2548,
+    "fp": 5,
+    "fn": 30,
+    "tp": 100
+  }
+}
