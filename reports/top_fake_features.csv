@@ -99,31 +99,31 @@ tuned_logistic_regression,Logistic Regression (Tuned),real_negative,22,text_tfid
 tuned_logistic_regression,Logistic Regression (Tuned),real_negative,23,text_tfidf__ideal,[text] ideal,-2.723437
 tuned_logistic_regression,Logistic Regression (Tuned),real_negative,24,text_tfidf__know,[text] know,-2.713243
 tuned_logistic_regression,Logistic Regression (Tuned),real_negative,25,text_tfidf__experience,[text] experience,-2.703328
-tuned_xgboost,XGBoost (Tuned),importance,1,binary__missing_company_profile,[bin] missing_company_profile,0.051415
-tuned_xgboost,XGBoost (Tuned),importance,2,categorical__required_experience_Mid-Senior level,[cat] required_experience_Mid-Senior level,0.04817
-tuned_xgboost,XGBoost (Tuned),importance,3,text_tfidf__entry,[text] entry,0.042989
-tuned_xgboost,XGBoost (Tuned),importance,4,text_tfidf__aptitude staffing,[text] aptitude staffing,0.02443
-tuned_xgboost,XGBoost (Tuned),importance,5,text_tfidf__developer,[text] developer,0.021365
-tuned_xgboost,XGBoost (Tuned),importance,6,text_tfidf__candidates encouraged,[text] candidates encouraged,0.019917
-tuned_xgboost,XGBoost (Tuned),importance,7,text_tfidf__data entry,[text] data entry,0.019387
-tuned_xgboost,XGBoost (Tuned),importance,8,text_tfidf__gas,[text] gas,0.018983
-tuned_xgboost,XGBoost (Tuned),importance,9,text_tfidf__encouraged,[text] encouraged,0.018353
-tuned_xgboost,XGBoost (Tuned),importance,10,text_tfidf__new exciting,[text] new exciting,0.015684
-tuned_xgboost,XGBoost (Tuned),importance,11,text_tfidf__gas industry,[text] gas industry,0.012402
-tuned_xgboost,XGBoost (Tuned),importance,12,text_tfidf__positions,[text] positions,0.011778
-tuned_xgboost,XGBoost (Tuned),importance,13,text_tfidf__free,[text] free,0.011466
-tuned_xgboost,XGBoost (Tuned),importance,14,text_tfidf__oil,[text] oil,0.011253
-tuned_xgboost,XGBoost (Tuned),importance,15,text_tfidf__share knowledge,[text] share knowledge,0.010931
-tuned_xgboost,XGBoost (Tuned),importance,16,text_tfidf__recovery,[text] recovery,0.010742
-tuned_xgboost,XGBoost (Tuned),importance,17,binary__has_company_logo,[bin] has_company_logo,0.010707
-tuned_xgboost,XGBoost (Tuned),importance,18,text_tfidf__experience required,[text] experience required,0.01062
-tuned_xgboost,XGBoost (Tuned),importance,19,text_tfidf__large,[text] large,0.009447
-tuned_xgboost,XGBoost (Tuned),importance,20,categorical__country_AU,[cat] country_AU,0.008639
-tuned_xgboost,XGBoost (Tuned),importance,21,text_tfidf__increases,[text] increases,0.008063
-tuned_xgboost,XGBoost (Tuned),importance,22,text_tfidf__solutions global,[text] solutions global,0.007983
-tuned_xgboost,XGBoost (Tuned),importance,23,text_tfidf__work home,[text] work home,0.007924
-tuned_xgboost,XGBoost (Tuned),importance,24,text_tfidf__oil gas,[text] oil gas,0.007839
-tuned_xgboost,XGBoost (Tuned),importance,25,text_tfidf__founded,[text] founded,0.007497
+tuned_xgboost,XGBoost (Tuned),importance,1,text_tfidf__gas industry,[text] gas industry,0.037082
+tuned_xgboost,XGBoost (Tuned),importance,2,text_tfidf__entry,[text] entry,0.034237
+tuned_xgboost,XGBoost (Tuned),importance,3,binary__missing_company_profile,[bin] missing_company_profile,0.032466
+tuned_xgboost,XGBoost (Tuned),importance,4,text_tfidf__candidates encouraged,[text] candidates encouraged,0.031001
+tuned_xgboost,XGBoost (Tuned),importance,5,text_tfidf__encouraged,[text] encouraged,0.022832
+tuned_xgboost,XGBoost (Tuned),importance,6,text_tfidf__signing,[text] signing,0.019424
+tuned_xgboost,XGBoost (Tuned),importance,7,text_tfidf__new exciting,[text] new exciting,0.015806
+tuned_xgboost,XGBoost (Tuned),importance,8,text_tfidf__size,[text] size,0.013963
+tuned_xgboost,XGBoost (Tuned),importance,9,text_tfidf__hired,[text] hired,0.013432
+tuned_xgboost,XGBoost (Tuned),importance,10,numeric__company_profile_char_len,[num] company_profile_char_len,0.012634
+tuned_xgboost,XGBoost (Tuned),importance,11,text_tfidf__systems services,[text] systems services,0.012325
+tuned_xgboost,XGBoost (Tuned),importance,12,text_tfidf__positions,[text] positions,0.012004
+tuned_xgboost,XGBoost (Tuned),importance,13,text_tfidf__petroleum,[text] petroleum,0.011195
+tuned_xgboost,XGBoost (Tuned),importance,14,text_tfidf__facilitating,[text] facilitating,0.010339
+tuned_xgboost,XGBoost (Tuned),importance,15,text_tfidf__data entry,[text] data entry,0.009762
+tuned_xgboost,XGBoost (Tuned),importance,16,text_tfidf__free,[text] free,0.009756
+tuned_xgboost,XGBoost (Tuned),importance,17,categorical__required_education_Bachelor's Degree,[cat] required_education_Bachelor's Degree,0.00916
+tuned_xgboost,XGBoost (Tuned),importance,18,text_tfidf__staffing solutions,[text] staffing solutions,0.008972
+tuned_xgboost,XGBoost (Tuned),importance,19,text_tfidf__solutions global,[text] solutions global,0.008678
+tuned_xgboost,XGBoost (Tuned),importance,20,text_tfidf__maximize,[text] maximize,0.008666
+tuned_xgboost,XGBoost (Tuned),importance,21,text_tfidf__mail,[text] mail,0.007818
+tuned_xgboost,XGBoost (Tuned),importance,22,text_tfidf__leveraging,[text] leveraging,0.007296
+tuned_xgboost,XGBoost (Tuned),importance,23,text_tfidf__hiring process,[text] hiring process,0.007285
+tuned_xgboost,XGBoost (Tuned),importance,24,text_tfidf__story,[text] story,0.006928
+tuned_xgboost,XGBoost (Tuned),importance,25,text_tfidf__estate,[text] estate,0.006499
 tuned_random_forest,Random Forest (Tuned),importance,1,binary__has_company_logo,[bin] has_company_logo,0.032614
 tuned_random_forest,Random Forest (Tuned),importance,2,numeric__company_profile_char_len,[num] company_profile_char_len,0.030202
 tuned_random_forest,Random Forest (Tuned),importance,3,numeric__company_profile_word_count,[num] company_profile_word_count,0.027008
