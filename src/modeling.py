@@ -6,12 +6,14 @@ from dataclasses import dataclass
 from pathlib import Path
 import time
 from typing import Any, Callable, Dict, List, Tuple
+import warnings
 
 import numpy as np
 import pandas as pd
 from scipy import sparse
 from sklearn.base import BaseEstimator
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -245,7 +247,6 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
     full_pos = round(pos_weight, 2)
     use_cuda = _has_cuda_gpu()
     xgb_device = "cuda" if use_cuda else "cpu"
-    xgb_search_jobs = 1 if use_cuda else 4
 
     return [
         TuningSpec(
@@ -257,9 +258,9 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
                 random_state=RANDOM_STATE,
             ),
             param_space={
-                "C": [0.1, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0],
+                "C": [0.5, 1.0, 2.0, 5.0, 10.0, 20.0],
                 "class_weight": [None, "balanced"],
-                "solver": ["lbfgs", "liblinear"],
+                "solver": ["liblinear"],
             },
             n_jobs=-1,
         ),
@@ -268,12 +269,12 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
             display_name="LinearSVC (Tuned)",
             search_type="grid",
             estimator_factory=lambda _pw: LinearSVC(
-                max_iter=5000,
+                max_iter=3000,
                 dual="auto",
                 random_state=RANDOM_STATE,
             ),
             param_space={
-                "C": [0.05, 0.1, 0.25, 0.5, 1.0, 2.0, 5.0],
+                "C": [0.1, 0.25, 0.5, 1.0, 2.0],
                 "loss": ["hinge", "squared_hinge"],
                 "class_weight": [None, "balanced"],
             },
@@ -284,19 +285,19 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
             display_name="Random Forest (Tuned)",
             search_type="random",
             estimator_factory=lambda _pw: RandomForestClassifier(
-                n_jobs=1,
+                n_jobs=-1,
                 random_state=RANDOM_STATE,
             ),
             param_space={
-                "n_estimators": [150, 250, 350],
-                "max_depth": [None, 30, 60],
+                "n_estimators": [100, 150, 200],
+                "max_depth": [None, 30, 50],
                 "min_samples_split": [2, 5, 10],
-                "min_samples_leaf": [1, 2, 4],
-                "max_features": ["sqrt", 0.01, 0.02],
+                "min_samples_leaf": [1, 2],
+                "max_features": ["sqrt", 0.01],
                 "class_weight": ["balanced", "balanced_subsample", None],
             },
-            n_iter=10,
-            n_jobs=4,
+            n_iter=6,
+            n_jobs=1,
         ),
         TuningSpec(
             key="xgboost",
@@ -307,7 +308,7 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
                 device=xgb_device,
                 eval_metric="aucpr",
                 max_bin=128,
-                n_jobs=1 if use_cuda else 2,
+                n_jobs=1 if use_cuda else -1,
                 random_state=RANDOM_STATE,
             ),
             param_space={
@@ -321,27 +322,27 @@ def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
                 "scale_pos_weight": [1.0, half_pos, full_pos],
             },
             n_iter=8,
-            n_jobs=xgb_search_jobs,
+            n_jobs=1 if use_cuda else 2,
         ),
         TuningSpec(
             key="mlp",
             display_name="MLP Neural Network (Tuned)",
             search_type="random",
             estimator_factory=lambda _pw: MLPClassifier(
-                max_iter=20,
+                max_iter=15,
                 early_stopping=True,
                 validation_fraction=0.1,
-                n_iter_no_change=4,
+                n_iter_no_change=3,
                 random_state=RANDOM_STATE,
             ),
             param_space={
-                "hidden_layer_sizes": [(64,), (128,), (128, 64)],
+                "hidden_layer_sizes": [(64,), (128,)],
                 "alpha": [1e-4, 1e-3, 1e-2],
                 "learning_rate_init": [5e-4, 1e-3, 2e-3],
-                "batch_size": [128, 256],
+                "batch_size": [256],
             },
-            n_iter=6,
-            n_jobs=4,
+            n_iter=4,
+            n_jobs=1,
         ),
     ]
 
@@ -398,7 +399,9 @@ def tune_model_spec(
         raise ValueError(f"Unsupported search_type: {spec.search_type}")
 
     t0 = time.perf_counter()
-    search.fit(X_train, y_train)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=ConvergenceWarning)
+        search.fit(X_train, y_train)
     search_time = time.perf_counter() - t0
 
     best_idx = int(search.best_index_)
