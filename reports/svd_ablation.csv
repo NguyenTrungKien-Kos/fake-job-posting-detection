@@ -1,0 +1,5 @@
+representation,n_features,explained_variance_pct,fit_time_sec,val_accuracy,val_precision,val_recall,val_f1,val_roc_auc,val_average_precision
+"Full Sparse (12,242 dims)",12242,100.0,0.495,0.9758,0.6776,0.9538,0.7923,0.9943,0.9234
+TruncatedSVD (50 dims),50,68.85,0.05,0.8497,0.2275,0.8769,0.3613,0.9229,0.4083
+TruncatedSVD (100 dims),100,75.53,0.078,0.8673,0.2522,0.8846,0.3925,0.9374,0.4958
+TruncatedSVD (200 dims),200,81.25,0.166,0.8878,0.2857,0.8769,0.431,0.9552,0.6097

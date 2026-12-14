@@ -1,0 +1,5 @@
+cluster_id,n_samples,share_pct,n_real,n_fake,fake_rate_pct,risk_ratio_vs_avg,top_tfidf_terms,has_logo_pct,missing_profile_pct,telecommuting_pct
+3,3096,24.74,2866,230,7.43,1.53,"title:customer, title:service, title:customer service, title:associate, title:service associate, title:sales, customer, title:assistant",81.1,20.6,6.4
+1,4120,32.92,3837,283,6.87,1.42,"title:manager, title:developer, title:engineer, experience, work, team, job, skills",65.0,26.2,3.0
+0,4761,38.04,4668,93,1.95,0.4,"title:manager, title:developer, title:engineer, title:senior, experience, team, title:software, development",88.6,13.0,4.1
+2,538,4.3,538,0,0.0,0.0,"title:english teacher, title:english, title:teacher, title:abroad, title:teacher abroad, abroad, title:conversational, title:abroad conversational",100.0,0.2,0.2

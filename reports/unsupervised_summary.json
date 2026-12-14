@@ -1,0 +1,44 @@
+{
+  "train_shape": [
+    12515,
+    12242
+  ],
+  "train_fake_rate_pct": 4.84,
+  "svd_explained_variance_pct": {
+    "2": 14.51,
+    "10": 41.11,
+    "50": 68.85,
+    "100": 75.53,
+    "150": 78.97,
+    "200": 81.25
+  },
+  "tsne_subsample_size": 3000,
+  "kmeans_selected_k": 4,
+  "kmeans_selection_basis": "Highest Silhouette Score among k >= 4 on L2-normalized SVD-100",
+  "highest_risk_cluster": {
+    "cluster_id": 3,
+    "n_samples": 3096,
+    "share_pct": 24.74,
+    "n_real": 2866,
+    "n_fake": 230,
+    "fake_rate_pct": 7.43,
+    "risk_ratio_vs_avg": 1.53,
+    "top_tfidf_terms": "title:customer, title:service, title:customer service, title:associate, title:service associate, title:sales, customer, title:assistant",
+    "has_logo_pct": 81.1,
+    "missing_profile_pct": 20.6,
+    "telecommuting_pct": 6.4
+  },
+  "lowest_risk_cluster": {
+    "cluster_id": 2,
+    "n_samples": 538,
+    "share_pct": 4.3,
+    "n_real": 538,
+    "n_fake": 0,
+    "fake_rate_pct": 0.0,
+    "risk_ratio_vs_avg": 0.0,
+    "top_tfidf_terms": "title:english teacher, title:english, title:teacher, title:abroad, title:teacher abroad, abroad, title:conversational, title:abroad conversational",
+    "has_logo_pct": 100.0,
+    "missing_profile_pct": 0.2,
+    "telecommuting_pct": 0.2
+  }
+}
