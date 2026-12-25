@@ -1,9 +1,9 @@
 model_name,stage,search_method,cv_f1_mean,cv_ap_mean,val_accuracy,val_precision,val_recall,val_f1,val_roc_auc,val_average_precision,fit_or_search_sec,best_params
-LinearSVC (Tuned),Tuned,GridSearchCV,0.8122,0.8852,0.9883,0.9375,0.814,0.8714,0.9891,0.9301,273.45,"{""C"": 2.0, ""class_weight"": null, ""loss"": ""squared_hinge""}"
-MLP Neural Network (Tuned),Tuned,RandomizedSearchCV (n_iter=4),0.7924,0.8849,0.9879,0.9802,0.7674,0.8609,0.9909,0.9318,362.33,"{""learning_rate_init"": 0.002, ""hidden_layer_sizes"": [128], ""batch_size"": 256, ""alpha"": 0.0001}"
-Logistic Regression (Tuned),Tuned,GridSearchCV,0.8046,0.8801,0.9852,0.9412,0.7442,0.8312,0.9903,0.924,199.12,"{""C"": 20.0, ""class_weight"": null, ""solver"": ""liblinear""}"
-Random Forest (Tuned),Tuned,RandomizedSearchCV (n_iter=6),0.777,0.8626,0.9841,0.8783,0.7829,0.8279,0.9914,0.9102,247.01,"{""n_estimators"": 100, ""min_samples_split"": 2, ""min_samples_leaf"": 2, ""max_features"": ""sqrt"", ""max_depth"": null, ""class_weight"": ""balanced""}"
-XGBoost (Tuned),Tuned,RandomizedSearchCV (n_iter=8),0.8047,0.8846,0.9833,0.9474,0.6977,0.8036,0.9907,0.9072,185.05,"{""subsample"": 0.85, ""scale_pos_weight"": 1.0, ""reg_lambda"": 5.0, ""n_estimators"": 300, ""min_child_weight"": 3, ""max_depth"": 6, ""learning_rate"": 0.1, ""colsample_bytree"": 0.35}"
-Baseline: LogReg (Original),Baseline,original,,,0.9795,0.9412,0.6202,0.7477,0.9852,0.8686,2.941,{}
+LinearSVC (Tuned),Tuned,GridSearchCV,0.8122,0.8852,0.9883,0.9375,0.814,0.8714,0.9891,0.9301,281.07,"{""C"": 2.0, ""class_weight"": null, ""loss"": ""squared_hinge""}"
+MLP Neural Network (Tuned),Tuned,RandomizedSearchCV (n_iter=4),0.7924,0.8849,0.9879,0.9802,0.7674,0.8609,0.9909,0.9318,361.18,"{""learning_rate_init"": 0.002, ""hidden_layer_sizes"": [128], ""batch_size"": 256, ""alpha"": 0.0001}"
+Logistic Regression (Tuned),Tuned,GridSearchCV,0.8046,0.8801,0.9852,0.9412,0.7442,0.8312,0.9903,0.924,206.57,"{""C"": 20.0, ""class_weight"": null, ""solver"": ""liblinear""}"
+Random Forest (Tuned),Tuned,RandomizedSearchCV (n_iter=6),0.777,0.8626,0.9841,0.8783,0.7829,0.8279,0.9914,0.9102,258.19,"{""n_estimators"": 100, ""min_samples_split"": 2, ""min_samples_leaf"": 2, ""max_features"": ""sqrt"", ""max_depth"": null, ""class_weight"": ""balanced""}"
+XGBoost (Tuned),Tuned,RandomizedSearchCV (n_iter=8),0.8047,0.8846,0.9833,0.9474,0.6977,0.8036,0.9907,0.9072,187.4,"{""subsample"": 0.85, ""scale_pos_weight"": 1.0, ""reg_lambda"": 5.0, ""n_estimators"": 300, ""min_child_weight"": 3, ""max_depth"": 6, ""learning_rate"": 0.1, ""colsample_bytree"": 0.35}"
+Baseline: LogReg (Original),Baseline,original,,,0.9795,0.9412,0.6202,0.7477,0.9852,0.8686,1.2,{}
 Baseline: MultinomialNB (All Features),Baseline,original,,,0.9731,0.9143,0.4961,0.6432,0.9487,0.7124,0.019,{}
-Baseline: MultinomialNB (TF-IDF),Baseline,tfidf_only,,,0.9648,0.7093,0.4729,0.5674,0.9363,0.6218,0.068,{}
+Baseline: MultinomialNB (TF-IDF),Baseline,tfidf_only,,,0.9648,0.7093,0.4729,0.5674,0.9363,0.6218,0.063,{}

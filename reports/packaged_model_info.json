@@ -11,7 +11,7 @@
     "classifier"
   ],
   "supports_predict_proba": false,
-  "file_size_bytes": 245398,
+  "file_size_bytes": 240479,
   "verified_test_metrics": {
     "n_test_samples": 2640,
     "accuracy": 0.9898,

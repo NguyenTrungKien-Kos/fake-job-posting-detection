@@ -1,4 +1,4 @@
-"""Curated sample job postings from the held-out test split for quick testing in the Streamlit demo."""
+"""Curated representative sample job postings from EMSCAD for quick testing in the Streamlit demo."""
 
 from __future__ import annotations
 
