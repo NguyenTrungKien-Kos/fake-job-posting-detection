@@ -8,20 +8,24 @@ import sys
 from typing import Any, Dict
 
 import joblib
-import nltk
 import pandas as pd
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
+if sys.path[0] != str(PROJECT_ROOT):
+    # Streamlit puts app/ first, where app.py would shadow the app package.
+    if str(PROJECT_ROOT) in sys.path:
+        sys.path.remove(str(PROJECT_ROOT))
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from app.prediction import FLAG_LABELS, predict_scenarios  # noqa: E402
 from app.samples import EMPTY_SAMPLE, SAMPLE_POSTINGS  # noqa: E402
-from src.modeling import get_positive_scores  # noqa: E402
 from src.risk_analysis import SignalItem, analyze_job_risks  # noqa: E402
 
 PIPELINE_PATH = PROJECT_ROOT / "models" / "fake_job_pipeline.joblib"
 METADATA_PATH = PROJECT_ROOT / "reports" / "packaged_model_info.json"
+FLAG_OPTIONS = {None: "Không rõ", 1: "Có", 0: "Không"}
+FLAG_VALUES = {label: value for value, label in FLAG_OPTIONS.items()}
 
 EMPLOYMENT_OPTIONS = ["Unknown", "Full-time", "Part-time", "Contract", "Temporary", "Other"]
 EXPERIENCE_OPTIONS = [
@@ -85,21 +89,9 @@ FUNCTION_OPTIONS = [
 ]
 
 
-def _ensure_nltk_stopwords() -> None:
-    """Download English stopwords on fresh cloud environments if not cached locally."""
-    try:
-        nltk.data.find("corpora/stopwords")
-    except LookupError:
-        try:
-            nltk.download("stopwords", quiet=True)
-        except Exception:
-            pass
-
-
 @st.cache_resource(show_spinner="Đang tải pipeline mô hình...")
 def load_pipeline_and_info() -> tuple[Any, Dict[str, Any]]:
     """Load the packaged joblib Pipeline (or build it on demand from Step 3-5 artifacts)."""
-    _ensure_nltk_stopwords()
     if not PIPELINE_PATH.exists():
         from src.package_model import build_full_pipeline
 
@@ -110,14 +102,17 @@ def load_pipeline_and_info() -> tuple[Any, Dict[str, Any]]:
         )
     else:
         pipeline = joblib.load(PIPELINE_PATH)
+        metadata = {
+            "model_name": type(pipeline.named_steps["classifier"]).__name__,
+            "pipeline_steps": [name for name, _ in pipeline.steps],
+        }
         if METADATA_PATH.exists():
-            with open(METADATA_PATH, "r", encoding="utf-8") as f:
-                metadata = json.load(f)
-        else:
-            metadata = {
-                "model_name": type(pipeline.named_steps.get("classifier")).__name__,
-                "pipeline_steps": [name for name, _ in pipeline.steps],
-            }
+            try:
+                saved = json.loads(METADATA_PATH.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                saved = {}
+            if isinstance(saved, dict) and saved.get("file_size_bytes") == PIPELINE_PATH.stat().st_size:
+                metadata.update(saved)
     return pipeline, metadata
 
 
@@ -129,7 +124,7 @@ def _ensure_option(value: Any, options: list[str]) -> list[str]:
 def _apply_sample(sample_name: str) -> None:
     sample = SAMPLE_POSTINGS.get(sample_name, EMPTY_SAMPLE)
     for key, val in sample.items():
-        st.session_state[f"input_{key}"] = val
+        st.session_state[f"input_{key}"] = FLAG_OPTIONS[val] if key in FLAG_LABELS else val
     st.session_state["selected_sample"] = sample_name
     st.session_state["run_prediction"] = sample_name != "-- Nhập thủ công (Trống) --"
 
@@ -137,29 +132,67 @@ def _apply_sample(sample_name: str) -> None:
 def _init_session_state() -> None:
     if "selected_sample" not in st.session_state:
         _apply_sample("-- Nhập thủ công (Trống) --")
+    # Streamlit sessions opened before the three-way controls may still hold checkbox values.
+    for key in FLAG_LABELS:
+        field = f"input_{key}"
+        if st.session_state.get(field) not in FLAG_VALUES:
+            sample = SAMPLE_POSTINGS.get(st.session_state["selected_sample"], EMPTY_SAMPLE)
+            st.session_state[field] = FLAG_OPTIONS[sample[key]]
     if "run_prediction" not in st.session_state:
         st.session_state["run_prediction"] = False
 
 
 def _collect_input_record() -> Dict[str, Any]:
-    return {
-        "title": st.session_state["input_title"],
-        "company_profile": st.session_state["input_company_profile"],
-        "description": st.session_state["input_description"],
-        "requirements": st.session_state["input_requirements"],
-        "benefits": st.session_state["input_benefits"],
-        "salary_range": st.session_state["input_salary_range"],
-        "location": st.session_state["input_location"],
-        "department": st.session_state["input_department"],
-        "employment_type": st.session_state["input_employment_type"],
-        "required_experience": st.session_state["input_required_experience"],
-        "required_education": st.session_state["input_required_education"],
-        "industry": st.session_state["input_industry"],
-        "function": st.session_state["input_function"],
-        "has_company_logo": int(bool(st.session_state["input_has_company_logo"])),
-        "telecommuting": int(bool(st.session_state["input_telecommuting"])),
-        "has_questions": int(bool(st.session_state["input_has_questions"])),
-    }
+    record = {key: st.session_state[f"input_{key}"] for key in EMPTY_SAMPLE}
+    for key in FLAG_LABELS:
+        record[key] = FLAG_VALUES[record[key]]
+    return record
+
+
+def _format_probability(score: float) -> str:
+    if 0 < score < 0.0001:
+        return "<0.01%"
+    if 0.9999 < score < 1:
+        return ">99.99%"
+    return f"{score:.2%}"
+
+
+def _render_prediction(results: pd.DataFrame) -> None:
+    labels = set(results["label"])
+    if labels == {1}:
+        st.warning("### Dự đoán của mô hình · Tin giả (Fake)")
+    elif labels == {0}:
+        st.info("### Dự đoán của mô hình · Tin thật (Real)")
+    else:
+        st.warning("**Chưa thể đưa ra một dự đoán duy nhất.** Kết quả thay đổi theo thông tin chưa rõ.")
+
+    if len(results) > 1:
+        st.caption(
+            f"Đã thử cả {len(results)} tổ hợp Có/Không cho các mục chưa rõ. "
+            "Bạn có thể bổ sung thông tin để thu hẹp kết quả."
+        )
+
+    if "prob_fake" in results:
+        scores = results["prob_fake"]
+        low, high = _format_probability(scores.min()), _format_probability(scores.max())
+        st.metric("Xác suất mô hình ước lượng cho tin giả", low if low == high else f"{low} – {high}")
+        st.caption("Xác suất chưa được hiệu chuẩn. Kết quả chỉ hỗ trợ sàng lọc tin tuyển dụng.")
+    else:
+        st.caption("Mô hình này chỉ phân loại tin và không cung cấp xác suất.")
+
+    if len(results) > 1:
+        with st.expander("Xem kết quả từng tổ hợp"):
+            table = results.copy()
+            for key in FLAG_LABELS:
+                if key in table:
+                    table[key] = table[key].map(FLAG_OPTIONS)
+            table["label"] = table["label"].map({0: "Real", 1: "Fake"})
+            if "prob_fake" in table:
+                table["prob_fake"] = table["prob_fake"].map(_format_probability)
+            st.dataframe(
+                table.rename(columns={**FLAG_LABELS, "label": "Dự đoán", "prob_fake": "P(Fake) ước lượng"}),
+                hide_index=True,
+            )
 
 
 def _render_signal_item(item: SignalItem) -> None:
@@ -176,7 +209,7 @@ def _render_signal_item(item: SignalItem) -> None:
 def _render_sidebar(metadata: Dict[str, Any]) -> None:
     with st.sidebar:
         st.header("🧪 Chọn nhanh mẫu test")
-        st.caption("Tải nhanh một tin tuyển dụng từ tập Test để kiểm thử mô hình.")
+        st.caption("Tải nhanh một tin tuyển dụng mẫu để kiểm thử mô hình.")
 
         sample_names = list(SAMPLE_POSTINGS.keys())
         st.selectbox(
@@ -201,7 +234,8 @@ def _render_sidebar(metadata: Dict[str, Any]) -> None:
             st.markdown("**Luồng xử lý:** `" + " → ".join(steps) + "`")
 
         metrics = metadata.get("verified_test_metrics")
-        if isinstance(metrics, dict):
+        required_metrics = ("f1_fake", "pr_auc", "precision_fake", "recall_fake")
+        if isinstance(metrics, dict) and all(isinstance(metrics.get(k), (int, float)) for k in required_metrics):
             st.markdown("**Hiệu năng tập Test:**")
             c1, c2 = st.columns(2)
             c1.metric("F1 (Fake)", f"{metrics['f1_fake']:.4f}")
@@ -209,6 +243,8 @@ def _render_sidebar(metadata: Dict[str, Any]) -> None:
             c3, c4 = st.columns(2)
             c3.metric("Precision", f"{metrics['precision_fake']:.4f}")
             c4.metric("Recall", f"{metrics['recall_fake']:.4f}")
+            if "held-out test set" in metadata.get("selection_basis", ""):
+                st.caption("Bản demo cũ dùng tập test để chọn mô hình. Điểm trên có thể cao hơn khi gặp tin mới.")
 
 
 def main() -> None:
@@ -222,7 +258,7 @@ def main() -> None:
     st.title("🕵️ Hệ thống Phát hiện Tin Tuyển dụng Giả mạo")
     st.caption(
         "Nhập hoặc dán nội dung tin tuyển dụng bên dưới (hoặc chọn nhanh mẫu ở thanh bên trái) "
-        "để dự đoán **Real / Fake**, độ tin cậy (%) và phân tích các yếu tố rủi ro."
+        "để phân tích tin. Hãy nhập cả tiêu đề và mô tả bằng tiếng Anh. Các trường có dấu * là bắt buộc."
     )
 
     try:
@@ -265,20 +301,18 @@ def main() -> None:
             placeholder="Dán yêu cầu kỹ năng, kinh nghiệm, bằng cấp...",
         )
 
-        flag_col1, flag_col2, flag_col3 = st.columns(3)
-        with flag_col1:
-            st.checkbox("Có logo công ty (has_company_logo)", key="input_has_company_logo")
-        with flag_col2:
-            st.checkbox("Làm việc từ xa (telecommuting)", key="input_telecommuting")
-        with flag_col3:
-            st.checkbox("Có câu hỏi sàng lọc (has_questions)", key="input_has_questions")
+        for column, (key, label) in zip(st.columns(3), FLAG_LABELS.items(), strict=True):
+            column.selectbox(label, options=list(FLAG_VALUES), key=f"input_{key}")
 
         with st.expander("Thông tin bổ sung (tùy chọn)", expanded=False):
             opt_c1, opt_c2 = st.columns(2)
             with opt_c1:
                 st.text_input("Địa điểm (location)", key="input_location", placeholder="Ví dụ: US, NY, New York")
                 st.text_input("Phòng ban (department)", key="input_department", placeholder="Ví dụ: Engineering")
-                st.text_input("Khoảng lương (salary_range)", key="input_salary_range", placeholder="Ví dụ: 85-140")
+                st.text_input(
+                    "Khoảng lương (salary_range)", key="input_salary_range", placeholder="Ví dụ: $20–$30 per hour",
+                    help="Mô hình chỉ ghi nhận có điền lương hay không. Phần kiểm tra theo quy tắc đọc cả nội dung bạn nhập.",
+                )
                 st.selectbox(
                     "Loại hình (employment_type)",
                     options=_ensure_option(st.session_state["input_employment_type"], EMPLOYMENT_OPTIONS),
@@ -313,10 +347,6 @@ def main() -> None:
     with col_result:
         st.subheader("📊 Kết quả phân tích")
         record = _collect_input_record()
-        has_content = any(
-            str(record[col]).strip()
-            for col in ("title", "company_profile", "description", "requirements", "benefits")
-        )
 
         if not st.session_state["run_prediction"]:
             st.info(
@@ -325,38 +355,21 @@ def main() -> None:
             )
             return
 
-        if not has_content:
-            st.warning("Vui lòng nhập ít nhất tiêu đề hoặc mô tả công việc để hệ thống phân tích.")
+        required = {"title": "tiêu đề công việc", "description": "mô tả công việc"}
+        missing = [label for key, label in required.items() if not record[key].strip()]
+        if missing:
+            for label in missing:
+                st.warning(f"Vui lòng nhập {label}.")
             return
 
-        input_df = pd.DataFrame([record])
-        pred_label = int(pipeline.predict(input_df)[0])
-        prob_fake = float(get_positive_scores(pipeline, input_df)[0])
-        prob_fake = max(0.0, min(1.0, prob_fake))
-        prob_real = 1.0 - prob_fake
-        confidence = prob_fake if pred_label == 1 else prob_real
-
-        if pred_label == 1:
-            st.error(
-                f"### 🚨 DỰ ĐOÁN: FAKE (TIN GIẢ MẠO)\n"
-                f"Độ tin cậy của mô hình: **{confidence * 100:.2f}%**"
-            )
-        else:
-            st.success(
-                f"### ✅ DỰ ĐOÁN: REAL (TIN HỢP LỆ)\n"
-                f"Độ tin cậy của mô hình: **{confidence * 100:.2f}%**"
-            )
-
-        m1, m2, m3 = st.columns(3)
-        m1.metric("Kết luận", "Fake (1)" if pred_label == 1 else "Real (0)")
-        m2.metric("Độ tin cậy", f"{confidence * 100:.2f}%")
-        m3.metric("Xác suất Fake", f"{prob_fake * 100:.2f}%")
-
-        st.caption("Mức độ rủi ro giả mạo theo xác suất mô hình:")
-        st.progress(prob_fake, text=f"P(Fake) = {prob_fake * 100:.1f}%  |  P(Real) = {prob_real * 100:.1f}%")
+        _render_prediction(predict_scenarios(pipeline, record))
 
         st.divider()
-        st.markdown("#### ⚠️ Cảnh báo yếu tố rủi ro & Tín hiệu kiểm tra")
+        st.markdown("#### Những điểm cần kiểm tra")
+        st.caption(
+            "Các quy tắc đọc riêng nội dung gốc và không thay đổi dự đoán của mô hình. "
+            "Một dấu hiệu riêng lẻ không đủ để kết luận tin giả. Hãy xác minh qua kênh chính thức của doanh nghiệp."
+        )
         risk_warnings, positive_signals = analyze_job_risks(record)
 
         if risk_warnings:
@@ -366,7 +379,7 @@ def main() -> None:
             st.success("Không phát hiện yếu tố rủi ro rõ rệt về cấu trúc và nội dung.", icon="🛡️")
 
         if positive_signals:
-            with st.expander(f"Tín hiệu đáng tin cậy ({len(positive_signals)})", expanded=(pred_label == 0)):
+            with st.expander(f"Thông tin tích cực trong tin ({len(positive_signals)})"):
                 for item in positive_signals:
                     _render_signal_item(item)
 

@@ -18,9 +18,9 @@ EMPTY_SAMPLE: Dict[str, Any] = {
     "required_education": "Unknown",
     "industry": "Unknown",
     "function": "Unknown",
-    "has_company_logo": 1,
-    "telecommuting": 0,
-    "has_questions": 0,
+    "has_company_logo": None,
+    "telecommuting": None,
+    "has_questions": None,
 }
 
 SAMPLE_POSTINGS: Dict[str, Dict[str, Any]] = {

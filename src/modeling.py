@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import time
 from typing import Any, Callable, Dict, List, Tuple
 import warnings
@@ -11,7 +12,8 @@ import warnings
 import numpy as np
 import pandas as pd
 from scipy import sparse
-from sklearn.base import BaseEstimator
+from sklearn.base import BaseEstimator, clone
+from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
@@ -27,11 +29,10 @@ from sklearn.metrics import (
 from sklearn.model_selection import GridSearchCV, RandomizedSearchCV, StratifiedKFold
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.neural_network import MLPClassifier
+from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
-from xgboost import XGBClassifier
 
 RANDOM_STATE = 42
-TFIDF_FEATURE_SLICE = 12000  # 2,000 title TF-IDF + 10,000 combined text TF-IDF
 
 SCORING_METRICS: Dict[str, str] = {
     "f1": "f1",
@@ -136,6 +137,7 @@ def _fit_and_evaluate(
 
 def run_baselines_and_resampling_study(
     splits: Dict[str, Any],
+    tfidf_cols: int,
 ) -> Tuple[pd.DataFrame, Dict[str, BaseEstimator]]:
     """Run fast TF-IDF baselines and compare imbalance strategies on the validation set."""
     X_train = splits["X_train"]
@@ -147,7 +149,6 @@ def run_baselines_and_resampling_study(
     fitted_models: Dict[str, BaseEstimator] = {}
 
     # 1. Multinomial Naive Bayes strictly on TF-IDF columns (fast benchmark)
-    tfidf_cols = min(TFIDF_FEATURE_SLICE, X_train.shape[1])
     nb_tfidf, nb_tfidf_rec = _fit_and_evaluate(
         name="Baseline: MultinomialNB (TF-IDF)",
         model_family="MultinomialNB",
@@ -243,6 +244,8 @@ def _has_cuda_gpu() -> bool:
 
 def get_tuning_specs(pos_weight: float) -> List[TuningSpec]:
     """Return hyperparameter tuning specifications for 5 diverse model families."""
+    from xgboost import XGBClassifier
+
     half_pos = round(pos_weight * 0.5, 2)
     full_pos = round(pos_weight, 2)
     use_cuda = _has_cuda_gpu()
@@ -351,6 +354,7 @@ def _serialize_params(params: Dict[str, Any]) -> Dict[str, Any]:
     """Convert parameter values into JSON-safe Python primitives."""
     serialized: Dict[str, Any] = {}
     for k, v in params.items():
+        k = k.removeprefix("classifier__")
         if isinstance(v, tuple):
             serialized[k] = list(v)
         elif isinstance(v, (np.integer, np.floating)):
@@ -368,32 +372,34 @@ def tune_model_spec(
     y_val: np.ndarray,
     cv: StratifiedKFold,
     refit_metric: str = "f1",
+    *,
+    cv_features: pd.DataFrame,
+    column_transformer: ColumnTransformer,
+    cache_dir: str,
 ) -> Tuple[BaseEstimator, Dict[str, Any], Dict[str, Any]]:
     """Run GridSearchCV or RandomizedSearchCV with StratifiedKFold and evaluate on validation."""
     pos_weight = float((y_train == 0).sum() / max(int((y_train == 1).sum()), 1))
     estimator = spec.estimator_factory(pos_weight)
+    # Only row-local features may be shared across folds. Learn vocabulary,
+    # IDF, category frequencies and scales anew on each fold's training rows.
+    pipeline = Pipeline(
+        [("features", clone(column_transformer)), ("classifier", estimator)],
+        memory=cache_dir,
+    )
+    param_space = {f"classifier__{k}": v for k, v in spec.param_space.items()}
+    search_options = dict(
+        estimator=pipeline, scoring=SCORING_METRICS, refit=False, cv=cv, n_jobs=spec.n_jobs,
+        error_score="raise",
+    )
 
     if spec.search_type == "grid":
-        search = GridSearchCV(
-            estimator=estimator,
-            param_grid=spec.param_space,
-            scoring=SCORING_METRICS,
-            refit=refit_metric,
-            cv=cv,
-            n_jobs=spec.n_jobs,
-            return_train_score=False,
-        )
+        search = GridSearchCV(param_grid=param_space, **search_options)
     elif spec.search_type == "random":
         search = RandomizedSearchCV(
-            estimator=estimator,
-            param_distributions=spec.param_space,
+            param_distributions=param_space,
             n_iter=spec.n_iter or 10,
-            scoring=SCORING_METRICS,
-            refit=refit_metric,
-            cv=cv,
-            n_jobs=spec.n_jobs,
             random_state=RANDOM_STATE,
-            return_train_score=False,
+            **search_options,
         )
     else:
         raise ValueError(f"Unsupported search_type: {spec.search_type}")
@@ -401,11 +407,18 @@ def tune_model_spec(
     t0 = time.perf_counter()
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=ConvergenceWarning)
-        search.fit(X_train, y_train)
+        search.fit(cv_features, y_train)
+        cv_results = search.cv_results_
+        ranks = cv_results[f"rank_test_{refit_metric}"]
+        best_idx = int(np.argmin(ranks))
+        best_params = cv_results["params"][best_idx]
+        # Refit on the exact matrix produced by the saved Step 3 preprocessor.
+        best_estimator = clone(estimator).set_params(
+            **{k.removeprefix("classifier__"): v for k, v in best_params.items()}
+        )
+        best_estimator.fit(X_train, y_train)
     search_time = time.perf_counter() - t0
 
-    best_idx = int(search.best_index_)
-    cv_results = search.cv_results_
     cv_f1_mean = float(cv_results["mean_test_f1"][best_idx])
     cv_f1_std = float(cv_results["std_test_f1"][best_idx])
     cv_ap_mean = float(cv_results["mean_test_average_precision"][best_idx])
@@ -414,9 +427,8 @@ def tune_model_spec(
     cv_rec_mean = float(cv_results["mean_test_recall"][best_idx])
     cv_roc_mean = float(cv_results["mean_test_roc_auc"][best_idx])
 
-    best_estimator = search.best_estimator_
     val_metrics = evaluate_binary_classifier(best_estimator, X_val, y_val)
-    best_params_json = _serialize_params(search.best_params_)
+    best_params_json = _serialize_params(best_params)
 
     summary_row: Dict[str, Any] = {
         "key": spec.key,
@@ -445,10 +457,10 @@ def tune_model_spec(
     }
 
     # Capture top-5 candidates for transparency in tuning_results.json
-    ranked_indices = np.argsort(cv_results["rank_test_f1"])[:5]
+    ranked_indices = np.argsort(ranks, kind="stable")[:5]
     top_candidates = [
         {
-            "rank": int(cv_results["rank_test_f1"][idx]),
+            "rank": int(ranks[idx]),
             "params": _serialize_params(cv_results["params"][idx]),
             "cv_f1_mean": round(float(cv_results["mean_test_f1"][idx]), 4),
             "cv_f1_std": round(float(cv_results["std_test_f1"][idx]), 4),
@@ -466,6 +478,8 @@ def tune_model_spec(
 
 def run_all_tuning(
     splits: Dict[str, Any],
+    train_raw: pd.DataFrame,
+    preprocessor: Pipeline,
     n_splits: int = 5,
     refit_metric: str = "f1",
 ) -> Tuple[pd.DataFrame, Dict[str, BaseEstimator], Dict[str, Any]]:
@@ -474,6 +488,17 @@ def run_all_tuning(
     y_train = splits["y_train"]
     X_val = splits["X_val"]
     y_val = splits["y_val"]
+    if not np.array_equal(train_raw["fraudulent"].to_numpy(), y_train):
+        raise ValueError("train.csv and y_train.npy are misaligned. Run src/prepare_data.py again.")
+    cv_features = preprocessor.named_steps["feature_engineering"].transform(train_raw.drop(columns="fraudulent"))
+    column_transformer = preprocessor.named_steps["column_transformer"]
+    # Keep only the columns actually consumed by the transformer in the CV cache.
+    fields = [
+        field
+        for _, _, columns in column_transformer.transformers
+        for field in ([columns] if isinstance(columns, str) else columns)
+    ]
+    cv_features = cv_features.loc[:, fields]
 
     pos_weight = float((y_train == 0).sum() / max(int((y_train == 1).sum()), 1))
     cv = StratifiedKFold(n_splits=n_splits, shuffle=True, random_state=RANDOM_STATE)
@@ -483,26 +508,30 @@ def run_all_tuning(
     tuned_models: Dict[str, BaseEstimator] = {}
     details_by_key: Dict[str, Any] = {}
 
-    for spec in specs:
-        print(f"\n--- Tuning {spec.display_name} ({spec.search_type.upper()}, {n_splits}-fold StratifiedKFold, refit='{refit_metric}') ---")
-        best_est, row, detail = tune_model_spec(
-            spec=spec,
-            X_train=X_train,
-            y_train=y_train,
-            X_val=X_val,
-            y_val=y_val,
-            cv=cv,
-            refit_metric=refit_metric,
-        )
-        tuned_models[spec.key] = best_est
-        summary_rows.append(row)
-        details_by_key[spec.key] = detail
-        print(
-            f"Done in {row['search_time_sec']:.1f}s | "
-            f"CV F1={row['cv_f1_mean']:.4f}±{row['cv_f1_std']:.4f}, CV AP={row['cv_ap_mean']:.4f} | "
-            f"Val F1={row['val_f1']:.4f}, Val AP={row['val_average_precision']:.4f}"
-        )
-        print(f"Best params: {row['best_params']}")
+    with TemporaryDirectory(prefix="fake-job-cv-") as cache_dir:
+        for spec in specs:
+            print(f"\n--- Tuning {spec.display_name} ({spec.search_type.upper()}, {n_splits}-fold StratifiedKFold, refit='{refit_metric}') ---")
+            best_est, row, detail = tune_model_spec(
+                spec=spec,
+                X_train=X_train,
+                y_train=y_train,
+                X_val=X_val,
+                y_val=y_val,
+                cv=cv,
+                refit_metric=refit_metric,
+                cv_features=cv_features,
+                column_transformer=column_transformer,
+                cache_dir=cache_dir,
+            )
+            tuned_models[spec.key] = best_est
+            summary_rows.append(row)
+            details_by_key[spec.key] = detail
+            print(
+                f"Done in {row['search_time_sec']:.1f}s | "
+                f"CV F1={row['cv_f1_mean']:.4f}±{row['cv_f1_std']:.4f}, CV AP={row['cv_ap_mean']:.4f} | "
+                f"Val F1={row['val_f1']:.4f}, Val AP={row['val_average_precision']:.4f}"
+            )
+            print(f"Best params: {row['best_params']}")
 
     df_tuned = pd.DataFrame(summary_rows).sort_values("val_f1", ascending=False).reset_index(drop=True)
     return df_tuned, tuned_models, details_by_key

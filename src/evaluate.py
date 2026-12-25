@@ -8,25 +8,27 @@ import sys
 from typing import Any, Dict
 import warnings
 
+import joblib
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from sklearn.metrics import f1_score
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.evaluation import (  # noqa: E402
-    MODEL_SPECS,
     evaluate_models_on_test,
     extract_top_features,
     load_models_for_evaluation,
     load_raw_splits,
     load_saved_preprocessor,
 )
+from src.package_model import resolve_best_model_info  # noqa: E402
 
 warnings.filterwarnings("ignore", category=UserWarning)
 sns.set_theme(style="whitegrid")
@@ -345,7 +347,7 @@ def main() -> None:
 
     # 1. Load preprocessor & align raw splits so TF-IDF column indices match saved models 100%
     preprocessor = load_saved_preprocessor(models_dir / "preprocessor.joblib")
-    raw_splits = load_raw_splits(data_dir)
+    raw_splits = load_raw_splits(data_dir, legacy=getattr(preprocessor, "split_version_", 1) == 1)
     X_train_raw, y_train = raw_splits["train"]
     X_val_raw, y_val = raw_splits["val"]
     X_test_raw, y_test = raw_splits["test"]
@@ -361,12 +363,15 @@ def main() -> None:
         y_train=y_train,
     )
 
-    best_key = MODEL_SPECS[0][0]
+    best_info = resolve_best_model_info(models_dir, reports_dir)
+    best_key = best_info["model_key"]
+    validation_model = models.get(best_key)
+    if validation_model is None:
+        validation_model = joblib.load(best_info["model_path"])
     X_val_aligned = preprocessor.transform(X_val_raw)
-    val_pred_check = models[best_key].predict(X_val_aligned)
-    from sklearn.metrics import f1_score as _f1
+    val_pred_check = validation_model.predict(X_val_aligned)
 
-    val_f1_check = float(_f1(y_val, val_pred_check, zero_division=0))
+    val_f1_check = float(f1_score(y_val, val_pred_check, zero_division=0))
     print(
         f"Alignment check | {best_key} Val F1={val_f1_check:.4f} | "
         f"Test shape={X_test_aligned.shape} (real={int((y_test == 0).sum())}, fake={int((y_test == 1).sum())})"
@@ -423,6 +428,7 @@ def main() -> None:
         "n_real": int((y_test == 0).sum()),
         "n_fake": int((y_test == 1).sum()),
         "fake_prevalence": round(prevalence, 6),
+        "validation_selected_model_key": best_key,
         "best_test_model_key": str(best_row["model_key"]),
         "best_test_model_name": str(best_row["model_name"]),
         "best_test_f1_fake": float(best_row["f1_fake"]),

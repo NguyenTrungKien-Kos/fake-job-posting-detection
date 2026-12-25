@@ -26,9 +26,8 @@ from sklearn.metrics import (
     roc_auc_score,
     roc_curve,
 )
-from xgboost import XGBClassifier
 
-from src.modeling import RANDOM_STATE, TFIDF_FEATURE_SLICE, get_positive_scores
+from src.modeling import RANDOM_STATE, get_positive_scores
 from src.preprocessing import split_dataset
 
 MODEL_SPECS: List[Tuple[str, str, str, bool]] = [
@@ -67,7 +66,7 @@ def load_saved_preprocessor(preprocessor_path: Path):
     return preprocessor
 
 
-def load_raw_splits(data_dir: Path) -> Dict[str, Tuple[pd.DataFrame, np.ndarray]]:
+def load_raw_splits(data_dir: Path, *, legacy: bool = False) -> Dict[str, Tuple[pd.DataFrame, np.ndarray]]:
     """Load raw train/val/test splits from `data/processed/` or recreate from raw CSV."""
     processed_dir = data_dir / "processed"
     split_files = {
@@ -90,9 +89,7 @@ def load_raw_splits(data_dir: Path) -> Dict[str, Tuple[pd.DataFrame, np.ndarray]
             f"Neither processed CSV splits in {processed_dir} nor raw dataset {raw_csv} were found."
         )
     df = pd.read_csv(raw_csv)
-    X_tr, X_va, X_te, y_tr, y_va, y_te = split_dataset(
-        df, target_col="fraudulent", train_size=0.70, val_size=0.15, test_size=0.15, random_state=RANDOM_STATE
-    )
+    X_tr, X_va, X_te, y_tr, y_va, y_te = split_dataset(df, legacy=legacy)
     return {
         "train": (X_tr, y_tr.to_numpy()),
         "val": (X_va, y_va.to_numpy()),
@@ -106,6 +103,8 @@ def _fit_xgboost_from_tuning_params(
     y_train: np.ndarray,
 ) -> Tuple[BaseEstimator, str]:
     """Refit a single XGBClassifier using the exact Step-4 tuned hyperparameters."""
+    from xgboost import XGBClassifier
+
     tuning_path = reports_dir / "tuning_results.json"
     with open(tuning_path, "r", encoding="utf-8") as f:
         payload = json.load(f)
@@ -176,7 +175,7 @@ def evaluate_models_on_test(
 
     for key, display_name, stage, tfidf_only in MODEL_SPECS:
         estimator = models[key]
-        X_eval = X_test[:, : min(TFIDF_FEATURE_SLICE, X_test.shape[1])] if tfidf_only else X_test
+        X_eval = X_test[:, :estimator.n_features_in_] if tfidf_only else X_test
 
         y_pred = estimator.predict(X_eval)
         y_score = get_positive_scores(estimator, X_eval)

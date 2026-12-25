@@ -9,7 +9,6 @@ from typing import Any, Dict
 import warnings
 
 import joblib
-import numpy as np
 import pandas as pd
 from sklearn.exceptions import InconsistentVersionWarning
 from sklearn.metrics import (
@@ -34,20 +33,20 @@ DEFAULT_PIPELINE_FILENAME = "fake_job_pipeline.joblib"
 
 
 def resolve_best_model_info(models_dir: Path, reports_dir: Path) -> Dict[str, str]:
-    """Identify the best model artifact from Step 5 test evaluation (or Step 4 fallback)."""
-    test_details_path = reports_dir / "test_evaluation_details.json"
-    if test_details_path.exists():
-        with open(test_details_path, "r", encoding="utf-8") as f:
+    """Use only Step 4 validation scores to choose the model to deploy."""
+    tuning_path = reports_dir / "tuning_results.json"
+    if tuning_path.exists():
+        with open(tuning_path, "r", encoding="utf-8") as f:
             payload = json.load(f)
-        model_key = str(payload.get("best_test_model_key", "tuned_mlp"))
-        model_name = str(payload.get("best_test_model_name", model_key))
+        model_key = f"tuned_{payload['best_model_key']}"
+        model_name = str(payload.get("best_model_name", model_key))
         candidate_path = models_dir / f"{model_key}.joblib"
         if candidate_path.exists():
             return {
                 "model_key": model_key,
                 "model_name": model_name,
                 "model_path": str(candidate_path),
-                "selection_basis": "Best model on Step 5 held-out test set (ranked by F1-score for Fake=1 and PR-AUC)",
+                "selection_basis": "Step 4 validation F1 for Fake=1, then average precision",
             }
 
     best_path = models_dir / "best_model.joblib"
@@ -60,7 +59,7 @@ def resolve_best_model_info(models_dir: Path, reports_dir: Path) -> Dict[str, st
         }
 
     raise FileNotFoundError(
-        f"No trained model artifact found in {models_dir}. Please run Step 4/5 first."
+        f"No validation-selected model found in {models_dir}. Run src/train.py first."
     )
 
 
@@ -105,6 +104,8 @@ def build_full_pipeline(
 
     feature_engineering = preprocessor.named_steps["feature_engineering"]
     column_transformer = _sanitize_column_transformer(preprocessor.named_steps["column_transformer"])
+    if classifier.n_features_in_ != len(column_transformer.get_feature_names_out()):
+        raise ValueError("Classifier and preprocessor have different feature counts. Run src/train.py again.")
 
     full_pipeline = Pipeline(
         steps=[
@@ -113,12 +114,16 @@ def build_full_pipeline(
             ("classifier", classifier),
         ]
     )
+    full_pipeline.split_version_ = getattr(preprocessor, "split_version_", 1)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(full_pipeline, output_path, compress=3)
 
+    pipeline_path = output_path.resolve()
+    if pipeline_path.is_relative_to(PROJECT_ROOT):
+        pipeline_path = pipeline_path.relative_to(PROJECT_ROOT)
     metadata: Dict[str, Any] = {
-        "pipeline_path": str(output_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
+        "pipeline_path": pipeline_path.as_posix(),
         "model_key": best_info["model_key"],
         "model_name": best_info["model_name"],
         "source_model_artifact": Path(best_info["model_path"]).name,

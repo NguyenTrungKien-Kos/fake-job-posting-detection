@@ -41,11 +41,10 @@ def main() -> None:
     print(f"Loaded dataset: {df.shape[0]:,} rows x {df.shape[1]} columns")
 
     # 1. Stratified split BEFORE any fitting (70% train / 15% val / 15% test)
-    X_train_raw, X_val_raw, X_test_raw, y_train, y_val, y_test = split_dataset(
-        df, target_col="fraudulent", train_size=0.70, val_size=0.15, test_size=0.15, random_state=42
-    )
+    X_train_raw, X_val_raw, X_test_raw, y_train, y_val, y_test = split_dataset(df)
 
     print("\n=== 1. Stratified Split (70 / 15 / 15) ===")
+    print(f"Duplicate postings excluded: {len(df) - len(y_train) - len(y_val) - len(y_test):,}")
     print(_describe_split("Train (raw)", y_train))
     print(_describe_split("Validation (raw)", y_val))
     print(_describe_split("Test (raw)", y_test))
@@ -57,9 +56,10 @@ def main() -> None:
 
     # 2. Fit preprocessing pipeline strictly on X_train_raw
     preprocessor = build_preprocessor(max_title_features=2000, max_text_features=10000)
-    X_train_proc = preprocessor.fit_transform(X_train_raw)
-    X_val_proc = preprocessor.transform(X_val_raw)
-    X_test_proc = preprocessor.transform(X_test_raw)
+    # ColumnTransformer can emit dense arrays for a small vocabulary.
+    X_train_proc = sparse.csr_matrix(preprocessor.fit_transform(X_train_raw))
+    X_val_proc = sparse.csr_matrix(preprocessor.transform(X_val_raw))
+    X_test_proc = sparse.csr_matrix(preprocessor.transform(X_test_raw))
 
     ct = preprocessor.named_steps["column_transformer"]
     print("\n=== 2. Feature Matrix Summary ===")
@@ -84,14 +84,16 @@ def main() -> None:
     print("Sanity check passed: 0 NaN / Inf values across train, val, test matrices.")
 
     # Save transformed matrices and fitted preprocessor
-    sparse.save_npz(processed_dir / "X_train.npz", X_train_proc.tocsr())
-    sparse.save_npz(processed_dir / "X_val.npz", X_val_proc.tocsr())
-    sparse.save_npz(processed_dir / "X_test.npz", X_test_proc.tocsr())
+    sparse.save_npz(processed_dir / "X_train.npz", X_train_proc)
+    sparse.save_npz(processed_dir / "X_val.npz", X_val_proc)
+    sparse.save_npz(processed_dir / "X_test.npz", X_test_proc)
     np.save(processed_dir / "y_train.npy", y_train.to_numpy())
     np.save(processed_dir / "y_val.npy", y_val.to_numpy())
     np.save(processed_dir / "y_test.npy", y_test.to_numpy())
 
     preprocessor_path = models_dir / "preprocessor.joblib"
+    # Retain the split convention when a notebook moves only the models and raw CSV.
+    preprocessor.split_version_ = 2
     joblib.dump(preprocessor, preprocessor_path)
     print(f"Saved preprocessor pipeline to: {preprocessor_path}")
 

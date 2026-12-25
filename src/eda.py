@@ -35,7 +35,7 @@ def run_eda() -> None:
     df = pd.read_csv(data_path)
     print(f"Dataset: {data_path}")
     print(f"Shape: {df.shape[0]:,} rows x {df.shape[1]} columns")
-    print(f"Duplicates: {df.duplicated().sum()}")
+    print(f"Duplicate postings (ignoring job_id): {df.drop(columns='job_id', errors='ignore').duplicated().sum()}")
 
     # 1. Missing values
     overview = pd.DataFrame({
@@ -75,7 +75,7 @@ def run_eda() -> None:
     axes[0].set_ylabel("So luong bai dang")
     for bar, pct in zip(bars, pcts.values):
         h = bar.get_height()
-        axes[0].text(bar.get_x() + bar.get_width() / 2, h + 250, f"{h:,}\n({pct:.2f}%)", ha="center", va="bottom")
+        axes[0].text(bar.get_x() + bar.get_width() / 2, h + counts.max() * 0.015, f"{h:,}\n({pct:.2f}%)", ha="center", va="bottom")
     axes[0].set_ylim(0, counts.max() * 1.18)
     axes[1].pie(counts.values, labels=labels, autopct="%1.2f%%", startangle=90, colors=colors, explode=(0, 0.08))
     axes[1].set_title("Ti le mat can bang nhan (Imbalanced Data)", fontsize=12, fontweight="bold")
@@ -169,7 +169,10 @@ def run_eda() -> None:
     for p in axes[0].patches:
         w = p.get_width()
         axes[0].text(w + 0.4, p.get_y() + p.get_height() / 2, f"{w:.1f}%", va="center", fontsize=8.5)
-    axes[0].set_xlim(0, top_ind_rate["fake_pct"].max() * 1.18)
+    if top_ind_rate.empty:
+        axes[0].text(0.5, 0.5, "Không có ngành nào đủ 30 tin", ha="center", transform=axes[0].transAxes)
+    else:
+        axes[0].set_xlim(0, max(1, top_ind_rate["fake_pct"].max() * 1.18))
 
     sns.barplot(data=exp_stats, y="required_experience", x="fake_pct", color="#264653", ax=axes[1])
     axes[1].set_title("Ti le tin gia theo cap bac (required_experience)", fontsize=11, fontweight="bold")

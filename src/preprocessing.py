@@ -6,13 +6,8 @@ import html
 import re
 from typing import Dict, List, Tuple
 
-import nltk
 import numpy as np
 import pandas as pd
-from imblearn.over_sampling import SMOTE
-from imblearn.under_sampling import RandomUnderSampler
-from nltk.corpus import stopwords as nltk_stopwords
-from nltk.stem import WordNetLemmatizer
 from scipy import sparse
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
@@ -73,25 +68,25 @@ _NON_ALPHA_RE = re.compile(r"[^a-z\s]")
 _WHITESPACE_RE = re.compile(r"\s+")
 
 
-def _load_stopwords() -> set[str]:
-    """Load English stopwords from NLTK with scikit-learn fallback."""
-    try:
-        return set(nltk_stopwords.words("english")) | set(ENGLISH_STOP_WORDS)
-    except LookupError:
-        return set(ENGLISH_STOP_WORDS)
+# Extra NLTK English stopwords surviving the tokenizer used for the packaged
+# model. Keep train and inference identical even on machines without corpora.
+_STOPWORDS = ENGLISH_STOP_WORDS.union(
+    "ain aren couldn did didn does doesn doing don hadn hasn haven having isn "
+    "just ll ma mightn mustn needn shan shouldn theirs ve wasn weren won wouldn".split()
+)
 
 
 class TextNormalizer:
     """Clean HTML/URLs, remove stopwords, and lemmatize tokens with caching."""
 
-    def __init__(self) -> None:
-        self.stopwords = _load_stopwords()
+    def __init__(self, lemmatize: bool = False) -> None:
+        self.stopwords = _STOPWORDS
         self._lemma_cache: Dict[str, str] = {}
-        try:
-            nltk.data.find("corpora/wordnet")
-            self._lemmatizer: WordNetLemmatizer | None = WordNetLemmatizer()
-        except LookupError:
-            self._lemmatizer = None
+        self._lemmatizer = None
+        if lemmatize:
+            from nltk.stem import WordNetLemmatizer
+
+            self._lemmatizer = WordNetLemmatizer()
 
     def _lemmatize_token(self, token: str) -> str:
         if self._lemmatizer is None:
@@ -105,7 +100,7 @@ class TextNormalizer:
 
     def clean(self, text: object) -> str:
         """Normalize a single text value into space-separated cleaned tokens."""
-        if text is None or (isinstance(text, float) and np.isnan(text)):
+        if pd.isna(text):
             return ""
         value = html.unescape(str(text)).lower()
         value = _URL_RE.sub(" ", value)
@@ -132,12 +127,18 @@ def extract_country(location_series: pd.Series) -> pd.Series:
 class JobPostingFeatureEngineer(BaseEstimator, TransformerMixin):
     """Stateless row-level feature engineering for job postings (no data leakage)."""
 
+    # Old joblib artifacts predate this option and were trained without WordNet.
+    lemmatize = False
+
+    def __init__(self, lemmatize: bool = False) -> None:
+        self.lemmatize = lemmatize
+
     def fit(self, X: pd.DataFrame, y: pd.Series | None = None) -> "JobPostingFeatureEngineer":
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
         df = X.copy()
-        normalizer = TextNormalizer()
+        normalizer = TextNormalizer(lemmatize=self.lemmatize)
 
         # 1. Binary missing indicators before filling NAs
         for col in MISSING_FLAG_COLUMNS:
@@ -194,19 +195,27 @@ def split_dataset(
     val_size: float = 0.15,
     test_size: float = 0.15,
     random_state: int = 42,
+    legacy: bool = False,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
-    """Stratified split into train / validation / test before any fitting."""
+    """Split unique postings. Use legacy=True only to reproduce the original demo split."""
+    if min(train_size, val_size, test_size) <= 0:
+        raise ValueError("All split fractions must be positive.")
     if not np.isclose(train_size + val_size + test_size, 1.0):
         raise ValueError("train_size + val_size + test_size must equal 1.0")
+
+    if not legacy:
+        df = df.drop_duplicates(subset=df.columns.drop("job_id", errors="ignore"))
 
     drop_cols = [c for c in (target_col, "job_id") if c in df.columns]
     X = df.drop(columns=drop_cols)
     y = df[target_col].astype(int)
 
+    # The old 1 - 0.70 rounded up to one extra held-out row on EMSCAD.
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
         y,
-        test_size=(1.0 - train_size),
+        train_size=None if legacy else train_size,
+        test_size=(1.0 - train_size) if legacy else None,
         stratify=y,
         random_state=random_state,
     )
@@ -215,7 +224,7 @@ def split_dataset(
     X_val, X_test, y_val, y_test = train_test_split(
         X_temp,
         y_temp,
-        test_size=(1.0 - val_ratio_of_temp),
+        train_size=val_ratio_of_temp,
         stratify=y_temp,
         random_state=random_state,
     )
@@ -233,6 +242,7 @@ def split_dataset(
 def build_preprocessor(
     max_title_features: int = 2000,
     max_text_features: int = 10000,
+    lemmatize: bool = False,
 ) -> Pipeline:
     """Create the full preprocessing Pipeline (feature engineering + ColumnTransformer)."""
     column_transformer = ColumnTransformer(
@@ -278,7 +288,7 @@ def build_preprocessor(
 
     return Pipeline(
         steps=[
-            ("feature_engineering", JobPostingFeatureEngineer()),
+            ("feature_engineering", JobPostingFeatureEngineer(lemmatize=lemmatize)),
             ("column_transformer", column_transformer),
         ]
     )
@@ -295,9 +305,16 @@ def resample_training_data(
     if method_key == "none":
         return X_train, y_train
     if method_key == "smote":
-        sampler = SMOTE(random_state=random_state)
+        from imblearn.over_sampling import SMOTE
+
+        minority_size = int(pd.Series(y_train).value_counts().min())
+        if minority_size < 2:
+            raise ValueError("SMOTE requires at least two training samples per class.")
+        sampler = SMOTE(random_state=random_state, k_neighbors=min(5, minority_size - 1))
         return sampler.fit_resample(X_train, y_train)
     if method_key == "undersample":
+        from imblearn.under_sampling import RandomUnderSampler
+
         sampler = RandomUnderSampler(random_state=random_state)
         return sampler.fit_resample(X_train, y_train)
     raise ValueError(f"Unsupported resampling method: {method}. Choose 'smote', 'undersample', or 'none'.")

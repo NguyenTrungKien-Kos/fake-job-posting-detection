@@ -161,6 +161,8 @@ def main() -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
 
     splits = load_processed_splits(processed_dir)
+    preprocessor = joblib.load(models_dir / "preprocessor.joblib")
+    train_raw = pd.read_csv(processed_dir / "train.csv")
     print(
         f"Loaded splits | X_train={splits['X_train'].shape} (fake={int((splits['y_train'] == 1).sum())}), "
         f"X_val={splits['X_val'].shape} (fake={int((splits['y_val'] == 1).sum())})"
@@ -168,7 +170,8 @@ def main() -> None:
 
     # 1. Baselines & imbalance handling comparison
     print("\n=== Step 4.1: Baselines & Resampling Comparison (Validation Set) ===")
-    df_base, base_models = run_baselines_and_resampling_study(splits)
+    tfidf_cols = preprocessor.named_steps["column_transformer"].output_indices_["text_tfidf"].stop
+    df_base, base_models = run_baselines_and_resampling_study(splits, tfidf_cols)
     print(df_base[["model_name", "accuracy", "precision", "recall", "f1", "average_precision", "fit_time_sec"]].to_string(index=False))
 
     df_base.to_csv(reports_dir / "baseline_and_resampling_comparison.csv", index=False)
@@ -178,7 +181,9 @@ def main() -> None:
 
     # 2. Multi-model hyperparameter tuning with StratifiedKFold (optimizing F1)
     print("\n=== Step 4.2 & 4.3: Model Comparison & StratifiedKFold Hyperparameter Tuning ===")
-    df_tuned, tuned_models, tuning_details = run_all_tuning(splits, n_splits=5, refit_metric="f1")
+    df_tuned, tuned_models, tuning_details = run_all_tuning(
+        splits, train_raw, preprocessor, n_splits=5, refit_metric="f1"
+    )
 
     for key, est in tuned_models.items():
         model_path = models_dir / f"tuned_{key}.joblib"

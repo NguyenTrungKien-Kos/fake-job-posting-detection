@@ -31,7 +31,6 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.evaluation import format_feature_name, load_raw_splits, load_saved_preprocessor  # noqa: E402
 from src.modeling import (  # noqa: E402
     RANDOM_STATE,
-    TFIDF_FEATURE_SLICE,
     evaluate_binary_classifier,
 )
 
@@ -47,7 +46,7 @@ def fit_truncated_svd(
     random_state: int = RANDOM_STATE,
 ) -> Tuple[TruncatedSVD, np.ndarray]:
     """Fit TruncatedSVD (LSA) strictly on X_train sparse matrix."""
-    svd = TruncatedSVD(n_components=n_components, random_state=random_state)
+    svd = TruncatedSVD(n_components=min(n_components, *X_train.shape), random_state=random_state)
     X_svd = svd.fit_transform(X_train)
     return svd, X_svd
 
@@ -62,7 +61,7 @@ def compute_tsne_projection(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compute a 2D t-SNE embedding on a stratified training subsample."""
     n_total = len(y_train)
-    if sample_size < n_total:
+    if sample_size <= n_total - len(np.unique(y_train)):
         splitter = StratifiedShuffleSplit(
             n_splits=1, train_size=sample_size, random_state=random_state
         )
@@ -73,7 +72,7 @@ def compute_tsne_projection(
     X_sub = X_svd[sub_idx, :n_svd_dims]
     tsne = TSNE(
         n_components=2,
-        perplexity=perplexity,
+        perplexity=min(perplexity, len(sub_idx) - 1),
         init="pca",
         learning_rate="auto",
         random_state=random_state,
@@ -94,8 +93,12 @@ def evaluate_kmeans_k_range(
     sample_n = min(silhouette_sample_size, X_norm.shape[0])
 
     for k in k_values:
+        if k < 2 or k >= sample_n:
+            continue
         km = KMeans(n_clusters=k, n_init=10, random_state=random_state)
         labels = km.fit_predict(X_norm)
+        if len(np.unique(labels)) < k:
+            continue
         sil = float(
             silhouette_score(
                 X_norm,
@@ -113,6 +116,8 @@ def evaluate_kmeans_k_range(
             }
         )
 
+    if not rows:
+        raise ValueError("KMeans needs enough distinct samples for at least two clusters.")
     return pd.DataFrame(rows), fitted_kmeans
 
 
@@ -125,9 +130,9 @@ def summarize_clusters(
 ) -> pd.DataFrame:
     """Summarize cluster sizes, fraud rates, and top TF-IDF terms per cluster."""
     overall_fake_rate = float(np.mean(y_train))
-    tfidf_cols = min(TFIDF_FEATURE_SLICE, X_train.shape[1])
-    X_tfidf = X_train[:, :tfidf_cols]
-    tfidf_names = feature_names[:tfidf_cols]
+    tfidf_cols = [i for i, name in enumerate(feature_names) if name.startswith(("title_tfidf__", "text_tfidf__"))]
+    X_tfidf = X_train[:, tfidf_cols]
+    tfidf_names = feature_names[tfidf_cols]
 
     # Locate interpretable binary metadata flags if present in feature_names
     name_to_idx = {str(name): idx for idx, name in enumerate(feature_names)}
@@ -304,7 +309,7 @@ def plot_svd_variance_and_2d(
         tsne_coords[t_fake, 0], tsne_coords[t_fake, 1],
         s=24, alpha=0.85, color="#e63946", label=f"Fake (1) n={t_fake.sum():,}", rasterized=True
     )
-    axes[2].set_title("Chiếu 2D bằng t-SNE (từ SVD-50, mẫu phân tầng)", fontsize=11, fontweight="bold")
+    axes[2].set_title("Chiếu 2D bằng t-SNE sau TruncatedSVD", fontsize=11, fontweight="bold")
     axes[2].set_xlabel("t-SNE Dim 1")
     axes[2].set_ylabel("t-SNE Dim 2")
     axes[2].legend(loc="upper right", fontsize=8.5, markerscale=1.4)
@@ -431,7 +436,7 @@ def plot_ablation_comparison(df_ablation: pd.DataFrame, out_path: Path) -> None:
         axes[1].text(w + 0.03, bar.get_y() + bar.get_height() / 2, f"{w:.3f}s", va="center", fontsize=8.5)
 
     fig.suptitle(
-        "Đối chiếu giảm chiều dữ liệu (TruncatedSVD) với ma trận gốc (12,242 đặc trưng)",
+        f"Đối chiếu giảm chiều dữ liệu (TruncatedSVD) với ma trận gốc ({df_ablation.iloc[0]['n_features']:,} đặc trưng)",
         fontsize=12.5, fontweight="bold", y=1.02,
     )
     plt.tight_layout()
@@ -449,13 +454,13 @@ def run_unsupervised_pipeline() -> Dict[str, Any]:
     figures_dir.mkdir(parents=True, exist_ok=True)
 
     preprocessor = load_saved_preprocessor(models_dir / "preprocessor.joblib")
-    raw_splits = load_raw_splits(data_dir)
+    raw_splits = load_raw_splits(data_dir, legacy=getattr(preprocessor, "split_version_", 1) == 1)
     X_train_raw, y_train = raw_splits["train"]
     X_val_raw, y_val = raw_splits["val"]
 
     # Transform using the saved preprocessor so TF-IDF indices match feature_names 100%
-    X_train = preprocessor.transform(X_train_raw)
-    X_val = preprocessor.transform(X_val_raw)
+    X_train = sparse.csr_matrix(preprocessor.transform(X_train_raw))
+    X_val = sparse.csr_matrix(preprocessor.transform(X_val_raw))
     feature_names = preprocessor.named_steps["column_transformer"].get_feature_names_out()
 
     print(f"Loaded X_train={X_train.shape}, X_val={X_val.shape} | Fake rate={y_train.mean()*100:.2f}%")
@@ -464,7 +469,8 @@ def run_unsupervised_pipeline() -> Dict[str, Any]:
     print("\n=== 1. Dimensionality Reduction (TruncatedSVD & t-SNE) ===")
     svd_full, X_train_svd = fit_truncated_svd(X_train, n_components=200, random_state=RANDOM_STATE)
     cum_var = np.cumsum(svd_full.explained_variance_ratio_)
-    for d in (2, 10, 50, 100, 150, 200):
+    report_dims = sorted({d for d in (2, 10, 50, 100, 150, 200) if d <= len(cum_var)} | {len(cum_var)})
+    for d in report_dims:
         print(f"  SVD {d:>3} components -> explained variance = {cum_var[d - 1]*100:.2f}%")
 
     sub_idx, tsne_coords, tsne_y = compute_tsne_projection(
@@ -472,20 +478,22 @@ def run_unsupervised_pipeline() -> Dict[str, Any]:
     )
 
     # 2. KMeans Clustering on L2-normalized SVD-100 space
-    print("\n=== 2. KMeans Clustering (Elbow & Silhouette on L2-normalized SVD-100) ===")
+    cluster_dims = min(100, X_train_svd.shape[1])
+    print(f"\n=== 2. KMeans Clustering (Elbow & Silhouette on L2-normalized SVD-{cluster_dims}) ===")
     normalizer = Normalizer(copy=True)
-    X_svd_100_norm = normalizer.fit_transform(X_train_svd[:, :100])
+    X_norm = normalizer.fit_transform(X_train_svd[:, :cluster_dims])
     df_k, fitted_kmeans = evaluate_kmeans_k_range(
-        X_svd_100_norm, k_values=range(2, 11), silhouette_sample_size=3000, random_state=RANDOM_STATE
+        X_norm, k_values=range(2, 11), silhouette_sample_size=3000, random_state=RANDOM_STATE
     )
     print(df_k.to_string(index=False))
 
     # Select best k >= 4 by silhouette score to obtain meaningful thematic job groups
-    candidates_ge4 = df_k[df_k["k"] >= 4]
-    selected_k = int(candidates_ge4.sort_values("silhouette_score", ascending=False).iloc[0]["k"])
+    min_k = 4 if df_k["k"].max() >= 4 else 2
+    candidates = df_k[df_k["k"] >= min_k]
+    selected_k = int(candidates.sort_values("silhouette_score", ascending=False).iloc[0]["k"])
     km_best = fitted_kmeans[selected_k]
     cluster_labels = km_best.labels_
-    print(f"\nSelected k={selected_k} (highest Silhouette among k >= 4)")
+    print(f"\nSelected k={selected_k} (highest Silhouette among k >= {min_k})")
 
     df_clusters = summarize_clusters(X_train, y_train, cluster_labels, feature_names, top_terms_k=8)
     print("\n=== Cluster Fraud Summary ===")
@@ -494,7 +502,8 @@ def run_unsupervised_pipeline() -> Dict[str, Any]:
     # 3. Ablation: Full Sparse vs TruncatedSVD for LogisticRegression
     print("\n=== 3. Dimensionality Reduction Ablation (LogisticRegression class_weight='balanced') ===")
     df_ablation = run_svd_ablation(
-        X_train, y_train, X_val, y_val, svd_full, X_train_svd, dims_to_test=(50, 100, 200)
+        X_train, y_train, X_val, y_val, svd_full, X_train_svd,
+        dims_to_test=tuple(sorted({50, 100, len(cum_var)})),
     )
     print(df_ablation.to_string(index=False))
 
@@ -521,11 +530,11 @@ def run_unsupervised_pipeline() -> Dict[str, Any]:
         "train_shape": list(X_train.shape),
         "train_fake_rate_pct": round(float(y_train.mean() * 100.0), 2),
         "svd_explained_variance_pct": {
-            str(d): round(float(cum_var[d - 1] * 100.0), 2) for d in (2, 10, 50, 100, 150, 200)
+            str(d): round(float(cum_var[d - 1] * 100.0), 2) for d in report_dims
         },
         "tsne_subsample_size": int(len(sub_idx)),
         "kmeans_selected_k": selected_k,
-        "kmeans_selection_basis": "Highest Silhouette Score among k >= 4 on L2-normalized SVD-100",
+        "kmeans_selection_basis": f"Highest Silhouette Score among k >= {min_k} on L2-normalized SVD-{cluster_dims}",
         "highest_risk_cluster": df_clusters.iloc[0].to_dict(),
         "lowest_risk_cluster": df_clusters.iloc[-1].to_dict(),
     }
