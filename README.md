@@ -2,7 +2,7 @@
 
 Ứng dụng phân loại tin tuyển dụng tiếng Anh thành tin thật hoặc tin giả dựa trên bộ dữ liệu EMSCAD. Ứng dụng dùng văn bản, độ dài các trường và thông tin về doanh nghiệp để dự đoán. Các cảnh báo bên dưới kết quả dựa trên quy tắc riêng.
 
-**Mô hình demo có sẵn** là MLP. Trên 2.683 tin của tập test gốc, mô hình đạt F1 lớp tin giả 0,8511, PR-AUC (Average Precision) 0,9246 và ROC-AUC 0,9899. Lần chạy gốc dùng điểm test để chọn mô hình và có 62 tin test trùng với tập huấn luyện. Vì vậy, các điểm này có thể lạc quan. Báo cáo trong `reports/` ghi lại lần chạy gốc.
+**Mô hình demo có sẵn** là `LinearSVC (Tuned)` (được chọn theo F1 trên tập validation sau khi loại 281 tin trùng lặp). Trên 2.640 tin của tập test độc lập (`128` tin giả), mô hình đạt F1 lớp tin giả `0,8851`, Precision `0,9720`, Recall `0,8125`, PR-AUC `0,9100` và ROC-AUC `0,9888`. Vì `LinearSVC` không trả về xác suất hậu nghiệm, ứng dụng hiển thị nhãn dự đoán kèm các cảnh báo kiểm tra theo quy tắc.
 
 ## Cấu trúc chính
 
@@ -30,7 +30,7 @@ Nhập cả tiêu đề và mô tả công việc bằng tiếng Anh. Với logo
 
 Xác suất tin giả do mô hình ước lượng chưa được hiệu chuẩn. Khi có nhiều tổ hợp, hai đầu của khoảng hiển thị là giá trị nhỏ nhất và lớn nhất mà mô hình trả về. Kết quả chỉ hỗ trợ sàng lọc.
 
-Nhánh TF-IDF loại chữ số, ký hiệu tiền tệ và các ký tự ngoài a–z khi tạo từ khóa. MLP chỉ dùng cờ `missing_salary_range` để ghi nhận trường lương có bị bỏ trống hay không. Tám quy tắc nhận diện mẫu văn bản đọc nội dung gốc, bao gồm cả `salary_range`, để gợi ý những điểm cần xác minh. Các quy tắc này hoạt động độc lập với MLP và không điều chỉnh dự đoán. Ví dụ, quy tắc lương nhận diện khoảng lương theo giờ hoặc tuần nhưng không đánh giá mức lương theo thị trường. Thiếu logo hoặc làm việc từ xa không đủ để kết luận tin giả.
+Nhánh TF-IDF loại chữ số, ký hiệu tiền tệ và các ký tự ngoài a–z khi tạo từ khóa. Mô hình học máy chỉ dùng cờ `missing_salary_range` để ghi nhận trường lương có bị bỏ trống hay không. Tám quy tắc nhận diện mẫu văn bản đọc nội dung gốc, bao gồm cả `salary_range`, để gợi ý những điểm cần xác minh. Các quy tắc này hoạt động độc lập với mô hình phân loại và không điều chỉnh dự đoán. Ví dụ, quy tắc lương nhận diện khoảng lương theo giờ hoặc tuần nhưng không đánh giá mức lương theo thị trường. Thiếu logo hoặc làm việc từ xa không đủ để kết luận tin giả.
 
 ## Kiểm thử và huấn luyện lại
 
@@ -52,7 +52,7 @@ python src/package_model.py
 
 Quy trình mới loại 281 dòng trùng sau khi bỏ qua `job_id`, rồi chia 17.599 tin thành 12.319 tin huấn luyện, 2.640 tin validation và 2.640 tin test. Mỗi lượt kiểm định chéo học lại TF-IDF, mã hóa danh mục và chuẩn hóa số trên phần huấn luyện của lượt đó. Bước đóng gói chọn mô hình theo F1 lớp tin giả trên validation, dùng Average Precision nếu bằng điểm.
 
-Để đối chiếu mô hình demo cũ, dùng `split_dataset(df, legacy=True)` với CSV gốc. Nếu triển khai mô hình XGBoost sau khi huấn luyện lại, thêm `xgboost==3.5.0` vào môi trường chạy ứng dụng. Với LinearSVC, ứng dụng chỉ hiển thị nhãn dự đoán vì mô hình không trả về xác suất.
+Để đối chiếu lần chia cũ chưa loại tin trùng, dùng `split_dataset(df, legacy=True)` với CSV gốc. Nếu triển khai mô hình XGBoost sau khi huấn luyện lại, thêm `xgboost==3.5.0` vào môi trường chạy ứng dụng. Với LinearSVC, ứng dụng chỉ hiển thị nhãn dự đoán vì mô hình không trả về xác suất.
 
 ## Deploy lên Streamlit Community Cloud
 

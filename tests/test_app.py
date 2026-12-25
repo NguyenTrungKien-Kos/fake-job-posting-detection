@@ -8,6 +8,7 @@ import numpy as np
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from app.app import load_pipeline_and_info
 from app.prediction import FLAG_LABELS, predict_scenarios
 from app.samples import EMPTY_SAMPLE
 from src.risk_analysis import analyze_job_risks
@@ -75,7 +76,12 @@ class AppTests(unittest.TestCase):
         self.app.button[0].click().run()
         self.assertFalse(self.app.exception)
         self.assertEqual(len(self.app.dataframe[0].value), 8)
-        self.assertTrue(any("chưa được hiệu chuẩn" in item.value for item in self.app.caption))
+        expected_caption = (
+            "chưa được hiệu chuẩn"
+            if hasattr(load_pipeline_and_info()[0], "predict_proba")
+            else "không cung cấp xác suất"
+        )
+        self.assertTrue(any(expected_caption in item.value for item in self.app.caption))
         self.assertTrue(any("không thay đổi dự đoán" in item.value for item in self.app.caption))
         self.app.selectbox(key="input_has_questions").select("Có").run()
         self.assertEqual(len(self.app.dataframe[0].value), 4)

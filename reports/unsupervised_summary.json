@@ -1,44 +1,44 @@
 {
   "train_shape": [
-    12515,
-    12242
+    12319,
+    12247
   ],
-  "train_fake_rate_pct": 4.84,
+  "train_fake_rate_pct": 4.86,
   "svd_explained_variance_pct": {
-    "2": 14.51,
-    "10": 41.11,
-    "50": 68.85,
-    "100": 75.53,
-    "150": 78.97,
+    "2": 14.66,
+    "10": 41.34,
+    "50": 68.87,
+    "100": 75.54,
+    "150": 78.98,
     "200": 81.25
   },
   "tsne_subsample_size": 3000,
   "kmeans_selected_k": 4,
   "kmeans_selection_basis": "Highest Silhouette Score among k >= 4 on L2-normalized SVD-100",
   "highest_risk_cluster": {
-    "cluster_id": 3,
-    "n_samples": 3096,
-    "share_pct": 24.74,
-    "n_real": 2866,
-    "n_fake": 230,
-    "fake_rate_pct": 7.43,
-    "risk_ratio_vs_avg": 1.53,
-    "top_tfidf_terms": "title:customer, title:service, title:customer service, title:associate, title:service associate, title:sales, customer, title:assistant",
-    "has_logo_pct": 81.1,
-    "missing_profile_pct": 20.6,
-    "telecommuting_pct": 6.4
+    "cluster_id": 0,
+    "n_samples": 3798,
+    "share_pct": 30.83,
+    "n_real": 3543,
+    "n_fake": 255,
+    "fake_rate_pct": 6.71,
+    "risk_ratio_vs_avg": 1.38,
+    "top_tfidf_terms": "title:manager, title:developer, title:engineer, experience, work, team, job, skills",
+    "has_logo_pct": 64.5,
+    "missing_profile_pct": 25.6,
+    "telecommuting_pct": 3.6
   },
   "lowest_risk_cluster": {
-    "cluster_id": 2,
-    "n_samples": 538,
-    "share_pct": 4.3,
-    "n_real": 538,
+    "cluster_id": 3,
+    "n_samples": 533,
+    "share_pct": 4.33,
+    "n_real": 533,
     "n_fake": 0,
     "fake_rate_pct": 0.0,
     "risk_ratio_vs_avg": 0.0,
-    "top_tfidf_terms": "title:english teacher, title:english, title:teacher, title:abroad, title:teacher abroad, abroad, title:conversational, title:abroad conversational",
+    "top_tfidf_terms": "title:english, title:english teacher, title:teacher, title:abroad, title:teacher abroad, abroad, title:conversational, title:abroad conversational",
     "has_logo_pct": 100.0,
-    "missing_profile_pct": 0.2,
+    "missing_profile_pct": 0.0,
     "telecommuting_pct": 0.2
   }
 }
